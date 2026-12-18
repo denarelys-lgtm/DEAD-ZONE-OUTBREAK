@@ -1,0 +1,76 @@
+name: DEAD ZONE OUTBREAK - Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "godot-prototype-stage1" ]
+    paths:
+      - "GodotProject/**"
+      - ".github/workflows/android-apk.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-android:
+    name: Export Android debug APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Install Godot and matching export templates
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.3.0
+          use-dotnet: false
+          include-templates: true
+
+      - name: Configure Godot Android SDK paths
+        shell: bash
+        run: |
+          mkdir -p "$HOME/.config/godot"
+          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          EOF
+
+      - name: Verify Android preset and project
+        run: |
+          test -f GodotProject/export_presets.cfg
+          godot --headless --editor --path GodotProject --quit
+
+      - name: Export debug APK
+        run: |
+          mkdir -p build
+          godot --headless --path GodotProject --export-debug "Android" ../build/DEAD_ZONE_OUTBREAK-debug.apk
+
+      - name: Verify APK
+        run: |
+          test -s build/DEAD_ZONE_OUTBREAK-debug.apk
+          file build/DEAD_ZONE_OUTBREAK-debug.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: DEAD-ZONE-OUTBREAK-Android-debug
+          path: build/DEAD_ZONE_OUTBREAK-debug.apk
+          if-no-files-found: error
+          retention-days: 14
