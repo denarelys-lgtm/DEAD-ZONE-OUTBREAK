@@ -30,7 +30,6 @@ jobs:
           buildsPath: build
           buildName: DEAD_ZONE_OUTBREAK
           allowDirtyBuild: true
-          androidAppBundle: false
 
       - name: Upload APK artifacts
         uses: actions/upload-artifact@v4
