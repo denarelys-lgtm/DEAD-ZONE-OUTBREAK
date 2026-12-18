@@ -60,7 +60,7 @@ jobs:
       - name: Export debug APK
         run: |
           mkdir -p build
-          godot --headless --path GodotProject --export-debug "Android" ../build/DEAD_ZONE_OUTBREAK-debug.apk
+          godot --headless --path GodotProject --export-debug "Android" "$GITHUB_WORKSPACE/build/DEAD_ZONE_OUTBREAK-debug.apk"
 
       - name: Verify APK
         run: |
