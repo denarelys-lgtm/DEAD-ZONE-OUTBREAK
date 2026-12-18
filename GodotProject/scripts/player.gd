@@ -87,3 +87,8 @@ func attack() -> void:
 	for zombie in get_tree().get_nodes_in_group("zombies"):
 		if global_position.distance_to(zombie.global_position) <= 2.4:
 			zombie.take_damage(1)
+
+func receive_damage(amount: int) -> void:
+	health = maxi(0, health - amount)
+	if health == 0:
+		set_physics_process(false)
