@@ -1,0 +1,42 @@
+name: DEAD ZONE OUTBREAK - Godot validation
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "godot-prototype-stage1" ]
+    paths:
+      - "GodotProject/**"
+      - ".github/workflows/godot-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate-godot:
+    name: Validate Godot project
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Godot 4
+        uses: chickensoft-games/setup-godot@v1
+        with:
+          version: 4.3.0
+          use-dotnet: false
+
+      - name: Check project files
+        run: |
+          test -f GodotProject/project.godot
+          test -f GodotProject/scenes/main.tscn
+          test -f GodotProject/scripts/main.gd
+          test -f GodotProject/scripts/player.gd
+          test -f GodotProject/scripts/zombie.gd
+          test -f GodotProject/scripts/hud.gd
+          test -f GodotProject/scripts/virtual_joystick.gd
+
+      - name: Import and parse project
+        run: godot --headless --editor --path GodotProject --quit
+
+      - name: Run main scene headlessly
+        run: timeout 20s godot --headless --path GodotProject --quit-after 5
