@@ -20,6 +20,8 @@ This folder is a separate Godot 4 project. The Unity project at the repository r
 - Attack: Space or the on-screen ATACAR button.
 
 ## Android test build
+
+The CI uses `android-actions/setup-android@v4` to avoid the retired Android SDK `tools` package.
 The repository workflow **DEAD ZONE OUTBREAK - Android APK** exports a debug APK on pushes to `godot-prototype-stage1` that change `GodotProject/**`, or when manually started with GitHub Actions > Actions > workflow > Run workflow.
 
 After a successful run, download the artifact named `DEAD-ZONE-OUTBREAK-Android-debug`. It contains `DEAD_ZONE_OUTBREAK-debug.apk`.
