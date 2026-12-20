@@ -54,7 +54,7 @@ jobs:
           fi
           ls -la "$TPL_DIR"/android_*.apk
 
-      - name: Generate debug keystore & Godot editor settings
+      - name: Generate debug keystore & export env vars
         run: |
           SDK_PATH="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
           echo "ANDROID_HOME=$SDK_PATH" >> "$GITHUB_ENV"
@@ -68,17 +68,7 @@ jobs:
               -dname "CN=Android Debug,O=Android,C=US" -validity 9999
           fi
 
-          mkdir -p "$HOME/.config/godot"
-          cat <<EOF > "$HOME/.config/godot/editor_settings-4.tres"
-          [gd_resource type="Resource" format=3]
-
-          [resource]
-          export/android/java_sdk_path = "$JAVA_HOME"
-          export/android/android_sdk_path = "$SDK_PATH"
-          export/android/debug_keystore = "$KEYSTORE_PATH"
-          export/android/debug_keystore_user = "androiddebugkey"
-          export/android/debug_keystore_pass = "android"
-          EOF
+          rm -f "$HOME/.config/godot/editor_settings-4.tres"
 
       - name: Validate Godot project
         run: |
