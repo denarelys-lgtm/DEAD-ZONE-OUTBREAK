@@ -1,41 +1,35 @@
-name: DEAD ZONE OUTBREAK - Android Build
+name: DEAD ZONE OUTBREAK - Godot CI
 
 on:
   workflow_dispatch:
   push:
+    branches: [ "main", "finish/godot-survival-core" ]
+  pull_request:
     branches: [ "main" ]
 
 permissions:
   contents: read
 
 jobs:
-  build-android:
-    name: Unity Android APK
+  validate-godot:
+    name: Validate Godot 4 project
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-        with:
-          lfs: true
 
-      - name: Build with Unity
-        uses: game-ci/unity-builder@v4
-        env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
-          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
-          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+      - name: Set up Godot 4.3
+        uses: chickensoft-games/setup-godot@v2
         with:
-          unityVersion: 6000.0.23f1
-          targetPlatform: Android
-          buildsPath: build
-          buildName: DEAD_ZONE_OUTBREAK
-          allowDirtyBuild: true
-          androidAppBundle: false
+          version: 4.3.0
+          use-dotnet: false
+          include-templates: true
 
-      - name: Upload APK artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: DEAD_ZONE_OUTBREAK-Android
-          path: build/Android
-          if-no-files-found: error
-          retention-days: 14
+      - name: Check Godot version
+        run: godot --version
+
+      - name: Import and validate project
+        run: godot --headless --editor --path GodotProject --quit
+
+      - name: Run main scene headlessly
+        run: timeout 20s godot --headless --path GodotProject --quit-after 5
