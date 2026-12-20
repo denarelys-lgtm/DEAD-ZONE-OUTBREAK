@@ -46,3 +46,6 @@ attack={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":32)]
 }
+
+[editor_plugins]
+enabled=PackedStringArray("res://addons/pocketar/plugin.cfg")
