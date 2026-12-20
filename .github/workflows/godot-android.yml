@@ -98,7 +98,7 @@ jobs:
 
       - name: Install Android Gradle build template
         run: |
-          ./Godot_v4.8-stable_linux.x86_64 --headless --editor --path GodotProject --install-android-build-template
+          ./Godot_v4.8-stable_linux.x86_64 --headless --editor --path GodotProject --install-android-build-template --quit
 
       - name: Import Godot project
         run: |
