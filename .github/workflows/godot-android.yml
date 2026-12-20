@@ -109,12 +109,12 @@ jobs:
 
       - name: Import Godot project
         run: |
-          timeout 600 ./Godot_v4.8-stable_linux.x86_64 --headless --editor --path GodotProject --import
+          timeout 600 ./Godot_v4.8-stable_linux.x86_64 --headless --path GodotProject --import
 
       - name: Export debug APK
         run: |
           mkdir -p GodotProject/build
-          timeout 1200 ./Godot_v4.8-stable_linux.x86_64 --headless --editor --path GodotProject --export-debug "Android" build/DEAD_ZONE_OUTBREAK.apk
+          timeout 1200 ./Godot_v4.8-stable_linux.x86_64 --headless --path GodotProject --export-debug "Android" build/DEAD_ZONE_OUTBREAK.apk
           test -s GodotProject/build/DEAD_ZONE_OUTBREAK.apk
           ls -lh GodotProject/build/DEAD_ZONE_OUTBREAK.apk
 
