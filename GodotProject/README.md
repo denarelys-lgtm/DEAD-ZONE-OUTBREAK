@@ -1,28 +1,59 @@
-# DEAD ZONE: OUTBREAK — Godot prototype
+# DEAD ZONE: OUTBREAK — Godot 4
 
-This folder is a separate Godot 4 project. The Unity project at the repository root remains untouched.
+A third-person, wave-survival zombie game prototype built with Godot 4. The active game project is this folder; open **`GodotProject/project.godot`** in Godot 4.3 or newer.
 
-## Open the project
-1. Install Godot 4.3 or newer.
-2. Import/open `GodotProject/project.godot`.
-3. Run the main scene.
+> The Unity files at the repository root are legacy material. They are not used by this Godot project.
 
-## Included in this first prototype
-- Small 3D arena made from primitive geometry.
-- Third-person player and follow camera.
-- Keyboard movement and mouse camera look.
-- Touch virtual joystick and attack button.
-- Basic zombies that chase, damage, and can be defeated by close-range attacks.
+## Current playable systems
+
+- 3D survival arena with boundaries, cover, lighting, and collision.
+- Third-person player controller and follow camera.
+- Keyboard movement, sprint, mouse camera look, and touch camera drag.
+- Virtual touch joystick and on-screen attack button.
+- Zombies that pursue the player, attack at close range, take damage, and die.
+- Progressive survival waves: each new wave increases the enemy count and gradually raises zombie speed and health.
+- Player health, score, kill count, wave counter, short status messages, game-over screen, and restart button.
+- Desktop controls and mobile touch controls share the same gameplay systems.
+
+## Run the game
+
+1. Install Godot **4.3 or newer**.
+2. In Godot Project Manager, choose **Import**.
+3. Select `GodotProject/project.godot`.
+4. Open the project and press **F6** to run the main scene, or **F5** to run the project.
 
 ## Controls
-- Move: WASD or arrow keys; on touch, use the lower-left joystick.
-- Look: drag the right side of the screen; on desktop, hold the right mouse button and move.
-- Attack: Space or the on-screen ATACAR button.
 
-## Technical target
-- Godot 4.x.
-- GL Compatibility renderer for broad mobile support.
-- Landscape 1280×720 viewport.
+| Action | Desktop | Touch |
+|---|---|---|
+| Move | WASD / arrow keys | Virtual joystick, lower-left |
+| Sprint | Hold Shift | Not mapped yet |
+| Look | Hold right mouse button and drag | Drag on the right side |
+| Attack | Space | ATACAR button |
 
-## Not included yet
-This is an early greybox, not a finished game. Character animations, sound, weapons, missions, inventory, save system, multiplayer, final art, and Android export configuration remain future tasks. Android export must be configured and tested with Godot export templates plus the Android SDK/JDK environment.
+## Gameplay loop
+
+- Survive the current wave and eliminate every zombie.
+- Each kill awards 100 points.
+- A short break follows a cleared wave.
+- The next wave spawns more zombies with stronger stats.
+- When health reaches zero, the game-over panel shows the run summary.
+- Select **VOLVER A JUGAR** to restart from wave one.
+
+## Project structure
+
+- `project.godot` — project settings and input actions.
+- `scenes/main.tscn` — main scene entry point.
+- `scripts/main.gd` — arena setup, wave spawning, score, and game state.
+- `scripts/player.gd` — player movement, camera, health, and melee attack.
+- `scripts/zombie.gd` — enemy movement, attack, and damage handling.
+- `scripts/hud.gd` — HUD, touch attack button, and game-over interface.
+- `scripts/virtual_joystick.gd` — on-screen movement joystick.
+
+## Remaining work before release
+
+This is an expanded playable foundation, **not yet a finished commercial release**. It still needs in-engine playtesting, final character and environment art, animations, audio, ranged weapons and ammunition, pickups, additional maps, settings, save/high-score persistence, accessibility and performance passes, and Android export configuration/testing.
+
+## Android export
+
+Use a matching Godot 4 export template and configure the Android SDK, JDK, package identifier, and signing key in Godot's export settings. Create and test a dedicated Android export preset on a real device. Do not commit private signing keys or passwords to the repository.
