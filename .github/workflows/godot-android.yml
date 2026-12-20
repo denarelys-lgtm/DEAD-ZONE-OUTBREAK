@@ -98,11 +98,25 @@ jobs:
 
       - name: Install Android Gradle build template
         run: |
+          # Editor-only addon initialization is unnecessary for template setup and
+          # currently crashes the Linux headless editor after PocketAR loads.
+          cp GodotProject/project.godot /tmp/project.godot.ci-backup
+          restore_project() { cp /tmp/project.godot.ci-backup GodotProject/project.godot; }
+          trap restore_project EXIT
+          sed -i '/^\\[editor_plugins\\]/,$d' GodotProject/project.godot
           ./Godot_v4.8-stable_linux.x86_64 --headless --editor --path GodotProject --install-android-build-template --quit
+          restore_project
+          trap - EXIT
 
       - name: Import Godot project
         run: |
+          cp GodotProject/project.godot /tmp/project.godot.ci-backup
+          restore_project() { cp /tmp/project.godot.ci-backup GodotProject/project.godot; }
+          trap restore_project EXIT
+          sed -i '/^\\[editor_plugins\\]/,$d' GodotProject/project.godot
           timeout 600 ./Godot_v4.8-stable_linux.x86_64 --headless --editor --path GodotProject --import
+          restore_project
+          trap - EXIT
 
       - name: Export debug APK
         run: |
