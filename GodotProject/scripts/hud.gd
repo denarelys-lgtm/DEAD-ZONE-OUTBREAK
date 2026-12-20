@@ -36,6 +36,15 @@ func _ready() -> void:
 	message_label.add_theme_color_override("font_color", Color(1.0, 0.84, 0.45))
 	root.add_child(message_label)
 
+	var ar_button := Button.new()
+	ar_button.text = "MODO AR"
+	ar_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	ar_button.position = Vector2(-190, 24)
+	ar_button.size = Vector2(160, 64)
+	ar_button.add_theme_font_size_override("font_size", 22)
+	ar_button.pressed.connect(_on_ar_pressed)
+	root.add_child(ar_button)
+
 	joystick = Control.new()
 	joystick.set_script(load("res://scripts/virtual_joystick.gd"))
 	joystick.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
@@ -105,6 +114,9 @@ func show_game_over(final_score: int, final_wave: int, final_kills: int) -> void
 func _on_attack_pressed() -> void:
 	if is_instance_valid(player) and player.has_method("attack"):
 		player.attack()
+
+func _on_ar_pressed() -> void:
+	get_tree().change_scene_to_file("res://scenes/ar_experience.tscn")
 
 func _on_restart_pressed() -> void:
 	if is_instance_valid(game) and game.has_method("restart_game"):

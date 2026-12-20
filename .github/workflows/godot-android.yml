@@ -1,10 +1,11 @@
-name: Godot Android APK
+name: Godot Android APK (AR + GPS)
 
 on:
   workflow_dispatch:
   push:
     paths:
       - "GodotProject/**"
+      - "AndroidPlugins/**"
       - ".github/workflows/godot-android.yml"
 
 permissions:
@@ -13,7 +14,7 @@ permissions:
 jobs:
   build-android:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
 
     steps:
       - name: Checkout
@@ -25,6 +26,11 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.13"
+
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
         with:
@@ -35,68 +41,53 @@ jobs:
           yes | sdkmanager --licenses >/dev/null || true
           sdkmanager \
             "platform-tools" \
-            "platforms;android-34" \
-            "build-tools;34.0.0" \
-            "platforms;android-35" \
-            "build-tools;35.0.0"
+            "platforms;android-36" \
+            "build-tools;36.0.0"
 
-      - name: Download Godot 4.3
+      - name: Download Godot 4.8 stable
         run: |
-          curl -L --fail --retry 3 -o godot.zip https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
+          curl -L --fail --retry 3 -o godot.zip https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip
           unzip -q godot.zip
-          chmod +x Godot_v4.3-stable_linux.x86_64
+          chmod +x Godot_v4.8-stable_linux.x86_64
 
-      - name: Install Godot Android export templates
+      - name: Install Godot 4.8 export templates
         run: |
-          curl -L --fail --retry 3 -o templates.tpz https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz
-          TPL_DIR="$HOME/.local/share/godot/export_templates/4.3.stable"
-          rm -rf "$TPL_DIR" /tmp/godot_templates
+          curl -L --fail --retry 3 -o templates.tpz https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz
+          TPL_DIR="$HOME/.local/share/godot/export_templates/4.8.stable"
           mkdir -p "$TPL_DIR" /tmp/godot_templates
           unzip -q templates.tpz -d /tmp/godot_templates
-          if [ -d /tmp/godot_templates/templates ]; then
-            cp -r /tmp/godot_templates/templates/* "$TPL_DIR/"
-          else
-            cp -r /tmp/godot_templates/* "$TPL_DIR/"
-          fi
-          ls -la "$TPL_DIR"/android_*.apk
+          cp -r /tmp/godot_templates/templates/* "$TPL_DIR/"
+          test -f "$TPL_DIR/android_source.zip"
 
-      - name: Generate debug keystore & configure Godot environment
+      - name: Download and verify PocketAR 0.0.2
+        run: |
+          curl -L --fail --retry 3 -o pocketar.zip https://github.com/doublesymmetry/pocketar/releases/download/v0.0.2/pocketar-0.0.2.zip
+          echo "43c32931959f77fa36c48de871afd96b2f12095f7d9f50d1be33149f7a90cf4c  pocketar.zip" | sha256sum -c -
+          unzip -q pocketar.zip -d GodotProject
+          test -f GodotProject/addons/pocketar/ar_view.tscn
+          test -f GodotProject/addons/pocketar/plugin.cfg
+
+      - name: Build native GPS and compass plugin
+        run: |
+          gradle -p AndroidPlugins/PruxLocation :plugin:assembleDebug :plugin:assembleRelease --no-daemon
+          mkdir -p GodotProject/addons/prux_location/bin/debug GodotProject/addons/prux_location/bin/release
+          cp AndroidPlugins/PruxLocation/plugin/build/outputs/aar/PruxLocation-debug.aar GodotProject/addons/prux_location/bin/debug/
+          cp AndroidPlugins/PruxLocation/plugin/build/outputs/aar/PruxLocation-release.aar GodotProject/addons/prux_location/bin/release/
+          test -s GodotProject/addons/prux_location/bin/debug/PruxLocation-debug.aar
+          test -s GodotProject/addons/prux_location/bin/release/PruxLocation-release.aar
+
+      - name: Generate debug keystore and configure Godot
         run: |
           SDK_PATH="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
           echo "ANDROID_HOME=$SDK_PATH" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK_PATH" >> "$GITHUB_ENV"
-          echo "JAVA_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
-
           KEYSTORE_PATH="$GITHUB_WORKSPACE/GodotProject/debug.keystore"
-          if [ ! -f "$KEYSTORE_PATH" ]; then
-            keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android \
-              -keystore "$KEYSTORE_PATH" -storepass android \
-              -dname "CN=Android Debug,O=Android,C=US" -validity 9999
-          fi
-
-          # Asegurar compresión ETC2/ASTC en project.godot
-          if ! grep -q "import_etc2_astc" GodotProject/project.godot; then
-            if grep -q "^\[rendering\]" GodotProject/project.godot; then
-              sed -i '/^\[rendering\]/a textures/vram_compression/import_etc2_astc=true' GodotProject/project.godot
-            else
-              printf '\n[rendering]\ntextures/vram_compression/import_etc2_astc=true\n' >> GodotProject/project.godot
-            fi
-          else
-            sed -i 's|^textures/vram_compression/import_etc2_astc=.*|textures/vram_compression/import_etc2_astc=true|' GodotProject/project.godot
-          fi
-
-          # Parchear el keystore de depuración en export_presets.cfg si existe
-          if [ -f GodotProject/export_presets.cfg ]; then
-            sed -i "s|^keystore/debug=.*|keystore/debug=\"$KEYSTORE_PATH\"|" GodotProject/export_presets.cfg
-            sed -i 's|^keystore/debug_user=.*|keystore/debug_user="androiddebugkey"|' GodotProject/export_presets.cfg
-            sed -i 's|^keystore/debug_password=.*|keystore/debug_password="android"|' GodotProject/export_presets.cfg
-          fi
-
-          # Crear editor_settings-4.tres con rutas válidas
+          keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android \
+            -keystore "$KEYSTORE_PATH" -storepass android \
+            -dname "CN=Android Debug,O=Android,C=US" -validity 9999
           mkdir -p "$HOME/.config/godot"
-          cat > "$HOME/.config/godot/editor_settings-4.3.tres" <<EOF
+          cat > "$HOME/.config/godot/editor_settings-4.8.tres" <<EOF
           [gd_resource type="EditorSettings" format=3]
-
           [resource]
           export/android/android_sdk_path = "$SDK_PATH"
           export/android/java_sdk_path = "$JAVA_HOME"
@@ -104,21 +95,25 @@ jobs:
           export/android/debug_keystore_user = "androiddebugkey"
           export/android/debug_keystore_pass = "android"
           EOF
-          cp "$HOME/.config/godot/editor_settings-4.3.tres" "$HOME/.config/godot/editor_settings-4.tres"
+
+      - name: Install Android Gradle build template
+        run: |
+          ./Godot_v4.8-stable_linux.x86_64 --headless --editor --path GodotProject --install-android-build-template --quit
 
       - name: Import Godot project
         run: |
-          timeout 300 ./Godot_v4.3-stable_linux.x86_64 --headless --path GodotProject --import
+          timeout 600 ./Godot_v4.8-stable_linux.x86_64 --headless --editor --path GodotProject --import
 
       - name: Export debug APK
         run: |
           mkdir -p GodotProject/build
-          timeout 600 ./Godot_v4.3-stable_linux.x86_64 --headless --path GodotProject --export-debug "Android" build/DEAD_ZONE_OUTBREAK.apk
+          timeout 1200 ./Godot_v4.8-stable_linux.x86_64 --headless --editor --path GodotProject --export-debug "Android" build/DEAD_ZONE_OUTBREAK.apk
+          test -s GodotProject/build/DEAD_ZONE_OUTBREAK.apk
           ls -lh GodotProject/build/DEAD_ZONE_OUTBREAK.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: DEAD-ZONE-OUTBREAK-Android-debug
+          name: DEAD-ZONE-OUTBREAK-AR-GPS-Android-debug
           path: GodotProject/build/DEAD_ZONE_OUTBREAK.apk
           if-no-files-found: error
