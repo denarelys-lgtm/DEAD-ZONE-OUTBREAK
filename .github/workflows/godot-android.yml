@@ -69,7 +69,7 @@ jobs:
 
       - name: Build native GPS and compass plugin
         run: |
-          gradle -p AndroidPlugins/PruxLocation :plugin:assembleDebug :plugin:assembleRelease --no-daemon
+          gradle -p AndroidPlugins/PruxLocation :plugin:assembleDebug :plugin:assembleRelease --no-daemon --max-workers=2
           mkdir -p GodotProject/addons/prux_location/bin/debug GodotProject/addons/prux_location/bin/release
           cp AndroidPlugins/PruxLocation/plugin/build/outputs/aar/PruxLocation-debug.aar GodotProject/addons/prux_location/bin/debug/
           cp AndroidPlugins/PruxLocation/plugin/build/outputs/aar/PruxLocation-release.aar GodotProject/addons/prux_location/bin/release/
