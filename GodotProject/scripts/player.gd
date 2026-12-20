@@ -87,7 +87,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif not event.pressed and event.index == look_touch:
 			look_touch = -1
 	elif event is InputEventScreenDrag and event.index == look_touch:
-		var drag := event.position - last_look_position
+		var drag: Vector2 = event.position - last_look_position
 		last_look_position = event.position
 		camera_yaw -= drag.x * 0.006
 		camera_pitch = clampf(camera_pitch - drag.y * 0.004, -0.85, 0.25)
