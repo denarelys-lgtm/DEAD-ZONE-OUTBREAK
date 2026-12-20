@@ -32,7 +32,12 @@ jobs:
       - name: Install Android SDK packages
         run: |
           yes | sdkmanager --licenses >/dev/null || true
-          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          sdkmanager \
+            "platform-tools" \
+            "platforms;android-34" \
+            "build-tools;34.0.0" \
+            "platforms;android-35" \
+            "build-tools;35.0.0"
 
       - name: Download Godot 4.3
         run: |
@@ -54,7 +59,7 @@ jobs:
           fi
           ls -la "$TPL_DIR"/android_*.apk
 
-      - name: Generate debug keystore & export env vars
+      - name: Generate debug keystore & configure Godot environment
         run: |
           SDK_PATH="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
           echo "ANDROID_HOME=$SDK_PATH" >> "$GITHUB_ENV"
@@ -68,7 +73,40 @@ jobs:
               -dname "CN=Android Debug,O=Android,C=US" -validity 9999
           fi
 
-          rm -f "$HOME/.config/godot/editor_settings-4.tres"
+          # Asegurar compresión ETC2/ASTC en project.godot
+          if ! grep -q "import_etc2_astc" GodotProject/project.godot; then
+            if grep -q "^\[rendering\]" GodotProject/project.godot; then
+              sed -i '/^\[rendering\]/a textures/vram_compression/import_etc2_astc=true' GodotProject/project.godot
+            else
+              printf '\n[rendering]\ntextures/vram_compression/import_etc2_astc=true\n' >> GodotProject/project.godot
+            fi
+          else
+            sed -i 's|^textures/vram_compression/import_etc2_astc=.*|textures/vram_compression/import_etc2_astc=true|' GodotProject/project.godot
+          fi
+
+          # Parchear el keystore de depuración en export_presets.cfg si existe
+          if [ -f GodotProject/export_presets.cfg ]; then
+            sed -i "s|^keystore/debug=.*|keystore/debug=\"$KEYSTORE_PATH\"|" GodotProject/export_presets.cfg
+            sed -i 's|^keystore/debug_user=.*|keystore/debug_user="androiddebugkey"|' GodotProject/export_presets.cfg
+            sed -i 's|^keystore/debug_password=.*|keystore/debug_password="android"|' GodotProject/export_presets.cfg
+          fi
+
+          # Crear editor_settings-4.tres con rutas válidas
+          mkdir -p "$HOME/.config/godot"
+          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "$SDK_PATH"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/debug_keystore = "$KEYSTORE_PATH"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          EOF
+
+      - name: Install Android Build Template
+        run: |
+          ./Godot_v4.3-stable_linux.x86_64 --headless --path GodotProject --install-android-build-template
 
       - name: Validate Godot project
         run: |
