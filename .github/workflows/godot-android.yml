@@ -103,7 +103,7 @@ jobs:
           cp GodotProject/project.godot /tmp/project.godot.ci-backup
           restore_project() { cp /tmp/project.godot.ci-backup GodotProject/project.godot; }
           trap restore_project EXIT
-          sed -i '/^\\[editor_plugins\\]/,$d' GodotProject/project.godot
+          sed -i '/^\[editor_plugins\]/,$d' GodotProject/project.godot
           ./Godot_v4.8-stable_linux.x86_64 --headless --editor --path GodotProject --install-android-build-template --quit
           restore_project
           trap - EXIT
@@ -113,7 +113,7 @@ jobs:
           cp GodotProject/project.godot /tmp/project.godot.ci-backup
           restore_project() { cp /tmp/project.godot.ci-backup GodotProject/project.godot; }
           trap restore_project EXIT
-          sed -i '/^\\[editor_plugins\\]/,$d' GodotProject/project.godot
+          sed -i '/^\[editor_plugins\]/,$d' GodotProject/project.godot
           timeout 600 ./Godot_v4.8-stable_linux.x86_64 --headless --editor --path GodotProject --import
           restore_project
           trap - EXIT
