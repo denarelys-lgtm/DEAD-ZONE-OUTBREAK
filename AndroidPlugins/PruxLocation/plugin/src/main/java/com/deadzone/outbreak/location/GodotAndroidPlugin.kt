@@ -39,7 +39,7 @@ class GodotAndroidPlugin(godot: Godot) : GodotPlugin(godot) {
     }
 
     private val sensorManager: SensorManager?
-        get() = activity.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
+        get() = activity?.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
 
     private val rotationListener = object : SensorEventListener {
         override fun onSensorChanged(event: SensorEvent) {
@@ -57,12 +57,13 @@ class GodotAndroidPlugin(godot: Godot) : GodotPlugin(godot) {
 
     @UsedByGodot
     fun startLocationUpdates(): Boolean {
-        val fineGranted = activity.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
-        val coarseGranted = activity.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        val currentActivity = activity ?: return false
+        val fineGranted = currentActivity.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        val coarseGranted = currentActivity.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
         if (!fineGranted && !coarseGranted) return false
 
         return try {
-            val manager = activity.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+            val manager = currentActivity.getSystemService(Context.LOCATION_SERVICE) as LocationManager
             locationManager = manager
 
             val providers = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
