@@ -1,10 +1,11 @@
-name: Godot Android APK (AR)
+name: Godot Android APK (AR + GPS)
 
 on:
   workflow_dispatch:
   push:
     paths:
       - "GodotProject/**"
+      - "AndroidPlugins/**"
       - ".github/workflows/godot-android.yml"
 
 permissions:
@@ -13,7 +14,7 @@ permissions:
 jobs:
   build-android:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
 
     steps:
       - name: Checkout
@@ -24,6 +25,11 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.13.2"
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
@@ -57,10 +63,18 @@ jobs:
         run: |
           curl -L --fail --retry 3 -o pocketar.zip https://github.com/doublesymmetry/pocketar/releases/download/v0.0.2/pocketar-0.0.2.zip
           echo "43c32931959f77fa36c48de871afd96b2f12095f7d9f50d1be33149f7a90cf4c  pocketar.zip" | sha256sum -c -
-          mkdir -p GodotProject
           unzip -q pocketar.zip -d GodotProject
           test -f GodotProject/addons/pocketar/ar_view.tscn
           test -f GodotProject/addons/pocketar/plugin.cfg
+
+      - name: Build native GPS and compass plugin
+        run: |
+          gradle -p AndroidPlugins/PruxLocation :plugin:assembleDebug :plugin:assembleRelease --no-daemon
+          mkdir -p GodotProject/addons/prux_location/bin/debug GodotProject/addons/prux_location/bin/release
+          cp AndroidPlugins/PruxLocation/plugin/build/outputs/aar/PruxLocation-debug.aar GodotProject/addons/prux_location/bin/debug/
+          cp AndroidPlugins/PruxLocation/plugin/build/outputs/aar/PruxLocation-release.aar GodotProject/addons/prux_location/bin/release/
+          test -s GodotProject/addons/prux_location/bin/debug/PruxLocation-debug.aar
+          test -s GodotProject/addons/prux_location/bin/release/PruxLocation-release.aar
 
       - name: Generate debug keystore and configure Godot
         run: |
@@ -93,13 +107,13 @@ jobs:
       - name: Export debug APK
         run: |
           mkdir -p GodotProject/build
-          timeout 900 ./Godot_v4.8-stable_linux.x86_64 --headless --editor --path GodotProject --export-debug "Android" build/DEAD_ZONE_OUTBREAK.apk
+          timeout 1200 ./Godot_v4.8-stable_linux.x86_64 --headless --editor --path GodotProject --export-debug "Android" build/DEAD_ZONE_OUTBREAK.apk
           test -s GodotProject/build/DEAD_ZONE_OUTBREAK.apk
           ls -lh GodotProject/build/DEAD_ZONE_OUTBREAK.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: DEAD-ZONE-OUTBREAK-AR-Android-debug
+          name: DEAD-ZONE-OUTBREAK-AR-GPS-Android-debug
           path: GodotProject/build/DEAD_ZONE_OUTBREAK.apk
           if-no-files-found: error

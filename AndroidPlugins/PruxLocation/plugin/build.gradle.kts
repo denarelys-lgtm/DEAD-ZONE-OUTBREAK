@@ -9,6 +9,7 @@ android {
 
     defaultConfig {
         minSdk = 29
+        setProperty("archivesBaseName", "PruxLocation")
     }
 
     compileOptions {

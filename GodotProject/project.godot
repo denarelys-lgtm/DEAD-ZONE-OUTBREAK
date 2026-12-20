@@ -47,5 +47,8 @@ attack={
 "events": [Object(InputEventKey,"physical_keycode":32)]
 }
 
+[autoload]
+GeoLocation="*res://scripts/geo_location.gd"
+
 [editor_plugins]
-enabled=PackedStringArray("res://addons/pocketar/plugin.cfg")
+enabled=PackedStringArray("res://addons/pocketar/plugin.cfg", "res://addons/prux_location/plugin.cfg")
