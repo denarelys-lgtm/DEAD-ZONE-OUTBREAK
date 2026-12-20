@@ -98,7 +98,14 @@ jobs:
 
       - name: Install Android Gradle build template
         run: |
-          ./Godot_v4.8-stable_linux.x86_64 --headless --editor --path GodotProject --install-android-build-template --quit
+          # Godot has no CLI flag for this; the editor menu just unzips android_source.zip.
+          # Doing it by hand avoids launching the headless editor (which aborted with exit 134).
+          TPL_DIR="$HOME/.local/share/godot/export_templates/4.8.stable"
+          mkdir -p GodotProject/android/build
+          unzip -q -o "$TPL_DIR/android_source.zip" -d GodotProject/android/build
+          echo -n "4.8.stable" > GodotProject/android/.build_version
+          touch GodotProject/android/build/.gdignore
+          test -f GodotProject/android/build/build.gradle
 
       - name: Import Godot project
         run: |
