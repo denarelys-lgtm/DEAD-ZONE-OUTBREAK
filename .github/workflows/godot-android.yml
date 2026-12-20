@@ -109,12 +109,17 @@ jobs:
 
       - name: Import Godot project
         run: |
-          timeout 600 ./Godot_v4.8-stable_linux.x86_64 --headless --path GodotProject --import
+          # Diagnostic: import with editor plugins disabled to see if a plugin triggers the abort
+          cp GodotProject/project.godot /tmp/project.godot.bak
+          sed -i '/^enabled=PackedStringArray/d' GodotProject/project.godot
+          timeout 600 ./Godot_v4.8-stable_linux.x86_64 --headless --verbose --path GodotProject --import || echo "IMPORT_EXIT=$?"
+          cp /tmp/project.godot.bak GodotProject/project.godot
+          ls GodotProject/.godot | head
 
       - name: Export debug APK
         run: |
           mkdir -p GodotProject/build
-          timeout 1200 ./Godot_v4.8-stable_linux.x86_64 --headless --path GodotProject --export-debug "Android" build/DEAD_ZONE_OUTBREAK.apk
+          timeout 1200 ./Godot_v4.8-stable_linux.x86_64 --headless --verbose --path GodotProject --export-debug "Android" build/DEAD_ZONE_OUTBREAK.apk
           test -s GodotProject/build/DEAD_ZONE_OUTBREAK.apk
           ls -lh GodotProject/build/DEAD_ZONE_OUTBREAK.apk
 
