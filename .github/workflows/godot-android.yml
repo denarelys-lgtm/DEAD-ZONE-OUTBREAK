@@ -43,11 +43,16 @@ jobs:
       - name: Install Godot Android export templates
         run: |
           curl -L --fail --retry 3 -o templates.tpz https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz
-          TPL_DIR="$HOME/.local/share/godot/export_templates/4.3.stable.official"
-          mkdir -p "$TPL_DIR"
+          TPL_DIR="$HOME/.local/share/godot/export_templates/4.3.stable"
+          rm -rf "$TPL_DIR" /tmp/godot_templates
+          mkdir -p "$TPL_DIR" /tmp/godot_templates
           unzip -q templates.tpz -d /tmp/godot_templates
-          cp -r /tmp/godot_templates/templates/* "$TPL_DIR/"
-          ls -la "$TPL_DIR"
+          if [ -d /tmp/godot_templates/templates ]; then
+            cp -r /tmp/godot_templates/templates/* "$TPL_DIR/"
+          else
+            cp -r /tmp/godot_templates/* "$TPL_DIR/"
+          fi
+          ls -la "$TPL_DIR"/android_*.apk
 
       - name: Generate debug keystore & Godot editor settings
         run: |
