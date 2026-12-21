@@ -77,7 +77,77 @@ static func _weapon(parent: Node3D, metal: Material, polymer: Material) -> void:
 	_box(gun, Vector3(0, -0.19, -0.02), Vector3(0.11, 0.23, 0.12), polymer)
 	_box(gun, Vector3(0, 0.055, 0.25), Vector3(0.13, 0.10, 0.27), polymer)
 
+static func _find_character_asset(keywords: Array[String]) -> String:
+	var root_path := "res://assets/characters/quaternius"
+	if not DirAccess.dir_exists_absolute(ProjectSettings.globalize_path(root_path)):
+		return ""
+	var pending: Array[String] = [root_path]
+	while not pending.is_empty():
+		var current: String = pending.pop_back()
+		var directory := DirAccess.open(current)
+		if directory == null:
+			continue
+		directory.list_dir_begin()
+		var entry := directory.get_next()
+		while entry != "":
+			if directory.current_is_dir() and not entry.begins_with("."):
+				pending.append(current.path_join(entry))
+			elif entry.get_extension().to_lower() in ["glb", "gltf"]:
+				var lowered := entry.to_lower()
+				for keyword in keywords:
+					if lowered.contains(keyword):
+						return current.path_join(entry)
+			entry = directory.get_next()
+		directory.list_dir_end()
+	return ""
+
+static func _load_cc0_character(keywords: Array[String], scale_factor: float = 1.0) -> Node3D:
+	var asset_path := _find_character_asset(keywords)
+	if asset_path.is_empty():
+		return null
+	var document := GLTFDocument.new()
+	var state := GLTFState.new()
+	var error := document.append_from_file(asset_path, state)
+	if error != OK:
+		push_warning("Could not import character asset: " + asset_path)
+		return null
+	var instance := document.generate_scene(state)
+	if instance == null:
+		return null
+	instance.name = "CC0_Animated_Character"
+	instance.scale = Vector3.ONE * scale_factor
+	return instance
+
+static func _find_animation_player(node: Node) -> AnimationPlayer:
+	if node is AnimationPlayer:
+		return node
+	for child in node.get_children():
+		var found := _find_animation_player(child)
+		if found != null:
+			return found
+	return null
+
+static func play_animation(character: Node3D, requested: Array[String]) -> void:
+	if not is_instance_valid(character):
+		return
+	var player := _find_animation_player(character)
+	if player == null:
+		return
+	var names := player.get_animation_list()
+	for wanted in requested:
+		for animation_name in names:
+			if animation_name.to_lower().contains(wanted):
+				if player.current_animation != animation_name:
+					player.play(animation_name)
+				return
+	if not names.is_empty() and player.current_animation.is_empty():
+		player.play(names[0])
+
 static func build_survivor() -> Node3D:
+	var imported := _load_cc0_character(["soldier", "survivor", "player", "character", "sam", "matt", "shaun"], 0.92)
+	if imported != null:
+		play_animation(imported, ["idle", "stand"])
+		return imported
 	var root := Node3D.new()
 	var jacket := _mat(Color(0.105, 0.16, 0.145), 0.94)
 	var jacket_light := _mat(Color(0.16, 0.22, 0.19), 0.91)
@@ -137,6 +207,10 @@ static func build_survivor() -> Node3D:
 	return root
 
 static func build_zombie(variant: int = 0) -> Node3D:
+	var imported := _load_cc0_character(["zombie", "infected", "enemy"], 1.0)
+	if imported != null:
+		play_animation(imported, ["idle", "walk"])
+		return imported
 	var root := Node3D.new()
 	var skins := [Color(0.25, 0.36, 0.25), Color(0.40, 0.32, 0.24), Color(0.22, 0.34, 0.35)]
 	var shirts := [Color(0.19, 0.095, 0.075), Color(0.12, 0.16, 0.13), Color(0.15, 0.12, 0.19)]

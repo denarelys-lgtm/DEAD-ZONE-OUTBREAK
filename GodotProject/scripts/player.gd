@@ -71,10 +71,12 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	rotation.y = camera_yaw
 	if direction.length_squared() > 0.02:
+		VisualFactory.play_animation(visual, ["run", "sprint", "walk"] if move_speed > speed else ["walk", "run"])
 		walk_phase += delta * (11.0 if move_speed > speed else 8.0)
 		visual.rotation.z = sin(walk_phase) * 0.025
 		visual.position.y = -0.02 + absf(sin(walk_phase * 2.0)) * 0.035
 	else:
+		VisualFactory.play_animation(visual, ["idle", "stand"])
 		visual.rotation.z = move_toward(visual.rotation.z, 0.0, delta * 0.12)
 		visual.position.y = move_toward(visual.position.y, -0.02, delta * 0.08)
 	camera_pivot.rotation.x = camera_pitch

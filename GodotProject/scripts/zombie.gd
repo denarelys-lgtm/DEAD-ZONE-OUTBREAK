@@ -41,11 +41,13 @@ func _physics_process(delta: float) -> void:
 		velocity.x = direction.x * current_speed
 		velocity.z = direction.z * current_speed
 		if direction.length_squared() > 0.001:
+			VisualFactory.play_animation(visual, ["walk", "run", "move"])
 			look_at(global_position + direction, Vector3.UP)
 			walk_phase += delta * (5.0 + speed)
 			visual.rotation.z = sin(walk_phase) * 0.045
 			visual.position.y = absf(sin(walk_phase * 2.0)) * 0.025
 	else:
+		VisualFactory.play_animation(visual, ["attack", "idle", "stand"])
 		velocity.x = move_toward(velocity.x, 0.0, speed * 5.0 * delta)
 		velocity.z = move_toward(velocity.z, 0.0, speed * 5.0 * delta)
 		visual.rotation.z = move_toward(visual.rotation.z, 0.0, delta * 0.1)

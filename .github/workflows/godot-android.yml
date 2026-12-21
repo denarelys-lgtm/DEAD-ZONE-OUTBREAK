@@ -20,6 +20,78 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Download CC0 animated characters from Poly Pizza API
+        env:
+          POLY_PIZZA_API_KEY: ${{ secrets.POLY_PIZZA_API_KEY }}
+        run: |
+          if [ -z "$POLY_PIZZA_API_KEY" ]; then
+            echo "::error::Missing repository secret POLY_PIZZA_API_KEY. Create a free Poly Pizza API key and add it in Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+          mkdir -p GodotProject/assets/characters/quaternius
+          python3 - <<'PY'
+          import os, re, requests
+          from urllib.parse import quote
+
+          key=os.environ["POLY_PIZZA_API_KEY"]
+          base="https://api.poly.pizza/v1.1"
+          headers={"X-Auth-Token":key,"User-Agent":"DEAD-ZONE-OUTBREAK-AssetImporter/1.0"}
+          session=requests.Session()
+          session.headers.update(headers)
+          out="GodotProject/assets/characters/quaternius"
+          os.makedirs(out,exist_ok=True)
+
+          def search(term):
+              url=base+"/search/"+quote(term,safe="")
+              params={"Limit":32,"Category":9,"License":1,"Animated":1}
+              r=session.get(url,params=params,timeout=45)
+              if r.status_code==401:
+                  raise SystemExit("Poly Pizza rejected POLY_PIZZA_API_KEY (HTTP 401). Check the repository secret.")
+              r.raise_for_status()
+              return r.json().get("results",[])
+
+          targets=[
+              ("sam",("sam","character")),
+              ("zombie",("zombie","infected")),
+          ]
+          downloaded=[]
+          for filename,terms in targets:
+              matches=[]
+              for term in terms:
+                  matches=search(term)
+                  matches=[m for m in matches if "CC0" in str(m.get("Licence","")).upper()]
+                  if matches: break
+              if not matches:
+                  # Retry without animation filter: some zombie meshes are static.
+                  for term in terms:
+                      url=base+"/search/"+quote(term,safe="")
+                      r=session.get(url,params={"Limit":32,"Category":9,"License":1},timeout=45)
+                      r.raise_for_status()
+                      matches=[m for m in r.json().get("results",[]) if "CC0" in str(m.get("Licence","")).upper()]
+                      if matches: break
+              if not matches:
+                  raise SystemExit("No CC0 model found for "+filename+"; refusing to package placeholder characters.")
+              if filename=="zombie":
+                  preferred=[m for m in matches if "zombie" in m.get("Title","").lower()]
+              else:
+                  preferred=[m for m in matches if "sam" in m.get("Title","").lower()]
+              model=(preferred or matches)[0]
+              url=model.get("Download","")
+              if not url.startswith("https://"):
+                  raise SystemExit("Poly Pizza returned no HTTPS GLB download for "+model.get("Title","unknown"))
+              asset=session.get(url,timeout=120)
+              asset.raise_for_status()
+              if not asset.content.startswith(b"glTF"):
+                  raise SystemExit("Downloaded file is not a binary GLTF model: "+model.get("Title","unknown"))
+              path=os.path.join(out,filename+".glb")
+              with open(path,"wb") as f: f.write(asset.content)
+              downloaded.append((model.get("Title"),model.get("Licence"),len(asset.content),path))
+          for row in downloaded: print("Verified CC0 model:",row)
+          if len(downloaded)!=2: raise SystemExit("Expected both survivor and zombie GLB files.")
+          PY
+          test -s GodotProject/assets/characters/quaternius/sam.glb
+          test -s GodotProject/assets/characters/quaternius/zombie.glb
+
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
