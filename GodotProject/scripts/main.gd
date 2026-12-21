@@ -82,26 +82,64 @@ func _build_world() -> void:
 	var environment := WorldEnvironment.new()
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
+	var sky := Sky.new()
+	var sky_material := ProceduralSkyMaterial.new()
+	sky_material.sky_top_color = Color(0.055, 0.085, 0.095)
+	sky_material.sky_horizon_color = Color(0.42, 0.30, 0.22)
+	sky_material.ground_bottom_color = Color(0.035, 0.045, 0.04)
+	sky_material.ground_horizon_color = Color(0.20, 0.19, 0.15)
+	sky.sky_material = sky_material
+	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.42, 0.46, 0.40)
-	env.ambient_light_energy = 0.7
+	env.ambient_light_color = Color(0.48, 0.48, 0.40)
+	env.ambient_light_energy = 0.62
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.fog_enabled = true
+	env.fog_light_color = Color(0.30, 0.28, 0.23)
+	env.fog_density = 0.006
 	environment.environment = env
 	add_child(environment)
 
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-55, -25, 0)
-	sun.light_energy = 1.1
+	sun.rotation_degrees = Vector3(-42, -28, 0)
+	sun.light_energy = 1.05
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 42.0
 	add_child(sun)
 
-	_add_box("Ground", Vector3(0, -0.5, 0), Vector3(36, 1, 36), Color(0.19, 0.23, 0.18))
-	for x in [-17.0, 17.0]:
-		_add_box("Boundary", Vector3(x, 1, 0), Vector3(1, 2, 36), Color(0.28, 0.29, 0.27))
-	for z in [-17.0, 17.0]:
-		_add_box("Boundary", Vector3(0, 1, z), Vector3(36, 2, 1), Color(0.28, 0.29, 0.27))
-	for i in range(7):
-		_add_box("Cover", Vector3(-10 + i * 3.2, 0.65, -2 if i % 2 == 0 else -7), Vector3(2, 1.3, 1.5), Color(0.32, 0.30, 0.25))
+	# Main cracked asphalt lot and road markings.
+	_add_box("Ground", Vector3(0, -0.5, 0), Vector3(38, 1, 38), Color(0.105, 0.12, 0.115))
+	_add_box("RoadStripe", Vector3(0, 0.012, 0), Vector3(0.10, 0.018, 31), Color(0.72, 0.61, 0.34))
+	for i in range(12):
+		_add_box("LaneMark", Vector3(-0.75, 0.018, -15 + i * 2.7), Vector3(0.07, 0.025, 1.15), Color(0.48, 0.45, 0.35))
 
-func _add_box(node_name: String, at: Vector3, dimensions: Vector3, color: Color) -> void:
+	# Concrete perimeter walls and broken-looking corner structures.
+	for x in [-18.0, 18.0]:
+		_add_box("Boundary", Vector3(x, 1.1, 0), Vector3(0.8, 2.2, 38), Color(0.20, 0.22, 0.20))
+	for z in [-18.0, 18.0]:
+		_add_box("Boundary", Vector3(0, 1.1, z), Vector3(38, 2.2, 0.8), Color(0.20, 0.22, 0.20))
+	_build_ruined_building(Vector3(-12, 0, -12), Vector3(7, 5.2, 6), 0)
+	_build_ruined_building(Vector3(12, 0, 12), Vector3(7, 4.2, 6), 1)
+	_build_ruined_building(Vector3(12, 0, -12), Vector3(5, 3.8, 5), 2)
+
+	# Cover, abandoned barricades, pallets and scattered debris.
+	for i in range(7):
+		var x := -10.0 + i * 3.2
+		var z := -2.0 if i % 2 == 0 else -7.0
+		_add_box("ConcreteCover", Vector3(x, 0.65, z), Vector3(2.0, 1.3, 1.5), Color(0.27, 0.28, 0.25))
+	for i in range(18):
+		var px := randf_range(-15.5, 15.5)
+		var pz := randf_range(-15.5, 15.5)
+		if Vector2(px, pz).length() < 5.5:
+			continue
+		var debris := _add_box("Rubble", Vector3(px, 0.12, pz), Vector3(randf_range(0.25, 0.8), randf_range(0.15, 0.34), randf_range(0.25, 0.75)), Color(0.24, 0.23, 0.20))
+		debris.rotation.y = randf_range(0.0, TAU)
+	_build_lamp(Vector3(-5, 0, -14))
+	_build_lamp(Vector3(7, 0, 14))
+	_build_dead_tree(Vector3(-15, 0, 4))
+	_build_dead_tree(Vector3(15, 0, -4))
+
+func _add_box(node_name: String, at: Vector3, dimensions: Vector3, color: Color) -> StaticBody3D:
 	var body := StaticBody3D.new()
 	body.name = node_name
 	body.position = at
@@ -111,6 +149,7 @@ func _add_box(node_name: String, at: Vector3, dimensions: Vector3, color: Color)
 	mesh.mesh = box
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color
+	material.roughness = 0.92
 	mesh.material_override = material
 	body.add_child(mesh)
 	var collision := CollisionShape3D.new()
@@ -119,3 +158,38 @@ func _add_box(node_name: String, at: Vector3, dimensions: Vector3, color: Color)
 	collision.shape = shape
 	body.add_child(collision)
 	add_child(body)
+	return body
+
+func _build_ruined_building(origin: Vector3, dimensions: Vector3, style: int) -> void:
+	var concrete := Color(0.23, 0.24, 0.22) if style != 1 else Color(0.27, 0.22, 0.19)
+	var dark := Color(0.055, 0.07, 0.065)
+	var w := dimensions.x
+	var d := dimensions.z
+	var h := dimensions.y
+	_add_box("RuinedWall", origin + Vector3(0, h * 0.5, -d * 0.5), Vector3(w, h, 0.32), concrete)
+	_add_box("RuinedWall", origin + Vector3(-w * 0.5, h * 0.5, 0), Vector3(0.32, h, d), concrete)
+	_add_box("RuinedWall", origin + Vector3(w * 0.5, h * 0.42, d * 0.12), Vector3(0.32, h * 0.84, d * 0.72), concrete)
+	_add_box("WindowVoid", origin + Vector3(0.0, h * 0.48, -d * 0.29), Vector3(w * 0.30, h * 0.28, 0.12), dark)
+	_add_box("RoofSlab", origin + Vector3(0, h, -d * 0.1), Vector3(w + 0.4, 0.28, d * 0.82), concrete)
+	_add_box("Door", origin + Vector3(w * 0.22, 1.0, -d * 0.31), Vector3(1.05, 2.0, 0.10), dark)
+	_add_box("BrokenLintel", origin + Vector3(-w * 0.18, h + 0.18, 0), Vector3(w * 0.46, 0.25, d * 0.32), concrete)
+
+func _build_lamp(at: Vector3) -> void:
+	var metal := StandardMaterial3D.new()
+	metal.albedo_color = Color(0.10, 0.12, 0.12)
+	metal.metallic = 0.72
+	_add_box("LampPost", at + Vector3(0, 2.0, 0), Vector3(0.10, 4.0, 0.10), Color(0.10, 0.12, 0.12))
+	_add_box("LampArm", at + Vector3(0.48, 3.85, 0), Vector3(1.0, 0.08, 0.08), Color(0.10, 0.12, 0.12))
+	var light := OmniLight3D.new()
+	light.position = at + Vector3(0.86, 3.65, 0)
+	light.light_color = Color(1.0, 0.55, 0.25)
+	light.light_energy = 1.2
+	light.omni_range = 7.0
+	add_child(light)
+
+func _build_dead_tree(at: Vector3) -> void:
+	var trunk := _add_box("DeadTreeTrunk", at + Vector3(0, 1.3, 0), Vector3(0.30, 2.6, 0.30), Color(0.16, 0.13, 0.10))
+	trunk.rotation.z = 0.12
+	for side in [-1.0, 1.0]:
+		var branch := _add_box("DeadBranch", at + Vector3(side * 0.62, 2.1, 0), Vector3(1.35, 0.13, 0.14), Color(0.17, 0.13, 0.10))
+		branch.rotation.z = side * -0.55
