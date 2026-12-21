@@ -94,6 +94,9 @@ func _build_world() -> void:
 	env.ambient_light_color = Color(0.48, 0.48, 0.40)
 	env.ambient_light_energy = 0.62
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.ssao_enabled = true
+	env.ssao_radius = 1.1
+	env.ssao_intensity = 1.15
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.30, 0.28, 0.23)
 	env.fog_density = 0.006
@@ -147,9 +150,7 @@ func _add_box(node_name: String, at: Vector3, dimensions: Vector3, color: Color)
 	var box := BoxMesh.new()
 	box.size = dimensions
 	mesh.mesh = box
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.roughness = 0.92
+	var material := _surface_material(node_name, color)
 	mesh.material_override = material
 	body.add_child(mesh)
 	var collision := CollisionShape3D.new()
@@ -159,6 +160,61 @@ func _add_box(node_name: String, at: Vector3, dimensions: Vector3, color: Color)
 	body.add_child(collision)
 	add_child(body)
 	return body
+
+func _surface_material(node_name: String, color: Color) -> Material:
+	if node_name != "Ground" and node_name != "RuinedWall" and node_name != "Boundary" and node_name != "ConcreteCover":
+		var simple := StandardMaterial3D.new()
+		simple.albedo_color = color
+		simple.roughness = 0.94
+		return simple
+
+	var shader_material := ShaderMaterial.new()
+	var shader := Shader.new()
+	shader.code = """
+shader_type spatial;
+render_mode diffuse_burley, specular_schlick_ggx;
+uniform vec4 base_color : source_color = vec4(0.12, 0.13, 0.12, 1.0);
+uniform float detail_scale = 1.0;
+varying vec3 world_position;
+
+float hash31(vec3 p) {
+	p = fract(p * 0.1031);
+	p += dot(p, p.yzx + 33.33);
+	return fract((p.x + p.y) * p.z);
+}
+float noise3(vec3 p) {
+	vec3 i = floor(p);
+	vec3 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	float n000 = hash31(i + vec3(0.0,0.0,0.0));
+	float n100 = hash31(i + vec3(1.0,0.0,0.0));
+	float n010 = hash31(i + vec3(0.0,1.0,0.0));
+	float n110 = hash31(i + vec3(1.0,1.0,0.0));
+	float n001 = hash31(i + vec3(0.0,0.0,1.0));
+	float n101 = hash31(i + vec3(1.0,0.0,1.0));
+	float n011 = hash31(i + vec3(0.0,1.0,1.0));
+	float n111 = hash31(i + vec3(1.0,1.0,1.0));
+	float a = mix(mix(n000,n100,f.x),mix(n010,n110,f.x),f.y);
+	float b = mix(mix(n001,n101,f.x),mix(n011,n111,f.x),f.y);
+	return mix(a,b,f.z);
+}
+void vertex() {
+	world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+void fragment() {
+	float broad = noise3(world_position * 0.22 * detail_scale);
+	float stains = noise3(world_position * 1.7 * detail_scale);
+	float grain = hash31(floor(world_position * 74.0 * detail_scale));
+	float variation = 0.70 + broad * 0.20 + stains * 0.12 + grain * 0.07;
+	ALBEDO = base_color.rgb * variation;
+	ROUGHNESS = 0.94;
+	METALLIC = 0.0;
+}
+"""
+	shader_material.shader = shader
+	shader_material.set_shader_parameter("base_color", Color(color.r, color.g, color.b, 1.0))
+	shader_material.set_shader_parameter("detail_scale", 1.0 if node_name == "Ground" else 0.7)
+	return shader_material
 
 func _build_ruined_building(origin: Vector3, dimensions: Vector3, style: int) -> void:
 	var concrete := Color(0.23, 0.24, 0.22) if style != 1 else Color(0.27, 0.22, 0.19)
