@@ -20,6 +20,38 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Download CC0 Zombie Apocalypse character pack
+        run: |
+          python3 -m pip install --user gdown
+          mkdir -p /tmp/quaternius-pack GodotProject/assets/characters/quaternius
+          python3 -m gdown --folder "https://drive.google.com/drive/folders/1mWP6sCHun7OUMHQeDNZLrXTteXlzWg_t" -O /tmp/quaternius-pack --remaining-ok
+          echo "Available character model files:"
+          find /tmp/quaternius-pack -type f \\( -iname '*.gltf' -o -iname '*.glb' \\) | sort | tee /tmp/quaternius-models.txt
+          python3 - <<'PY'
+          import os, re, shutil
+          src = "/tmp/quaternius-pack"
+          dst = "GodotProject/assets/characters/quaternius"
+          patterns = re.compile(r"(zombie|infected|survivor|soldier|character|enemy)", re.I)
+          selected = []
+          for root, _, files in os.walk(src):
+              for name in files:
+                  if name.lower().endswith((".gltf", ".glb")) and patterns.search(name):
+                      selected.append(os.path.join(root, name))
+          if not selected:
+              raise SystemExit("No matching CC0 character GLTF/GLB files found in Quaternius pack")
+          for model in selected:
+              rel = os.path.relpath(model, src)
+              target = os.path.join(dst, os.path.dirname(rel))
+              os.makedirs(target, exist_ok=True)
+              shutil.copy2(model, os.path.join(target, os.path.basename(model)))
+              for companion in os.listdir(os.path.dirname(model)):
+                  if companion.lower().endswith((".bin", ".png", ".jpg", ".jpeg", ".webp")):
+                      shutil.copy2(os.path.join(os.path.dirname(model), companion), target)
+          print("Imported candidate character assets:")
+          for model in selected:
+              print(" -", os.path.relpath(model, src))
+          PY
+
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
