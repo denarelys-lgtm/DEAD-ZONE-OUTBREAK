@@ -77,3 +77,14 @@ El workflow descarga Godot 4.8, templates Android y PocketAR 0.0.2, instala el t
 ## Estado
 
 Esta rama mejora el aspecto del juego base, pero no es una versión final comercial. Aún faltan modelos y animaciones esqueléticas de alta calidad, armas a distancia, inventario persistente, audio, guardado, pruebas de rendimiento en el teléfono y validación física de ARCore en cada variante del dispositivo.
+
+
+## Actualización AR y renderizado (diciembre de 2026)
+
+La pantalla AR ya no debe anunciar que la cámara está activa solo por crear el nodo. La interfaz consulta el estado de sesión de PocketAR y distingue incompatibilidad, comprobación, instalación pendiente, permiso denegado, inicialización, seguimiento, pausa y error. También detecta si dejan de llegar fotogramas y ofrece reintentar la sesión. La composición se configura como `ISOLATED_CAMERA` para separar la imagen real del procesado HDR de la escena virtual.
+
+El indicador de GPS es independiente del estado de la cámara. Tener coordenadas GPS no demuestra que ARCore esté transmitiendo vídeo.
+
+Se añadieron variaciones procedurales de superficie para asfalto y hormigón, oclusión ambiental y mallas de personaje más suaves. Estos cambios mejoran el prototipo móvil, pero **no son todavía modelos fotorealistas**: el superviviente y los infectados siguen siendo modelos procedurales provisionales. Para una calidad realista hacen falta modelos GLB/GLTF riggeados, texturas PBR y animaciones con licencia adecuada.
+
+La compilación automatizada no sustituye una prueba física. La cámara debe validarse en el teléfono con la variante exacta de ARCore, sus servicios actualizados y los registros de estado que ahora muestra la interfaz.

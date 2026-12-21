@@ -1,11 +1,13 @@
 extends RefCounted
-## Procedural low-poly character art. Uses only primitive meshes, so no external assets are required.
+## Smooth procedural placeholder character meshes. Final photoreal characters should be supplied as rigged GLB assets.
 
 static func _material(color: Color, roughness: float = 0.88, metallic: float = 0.0) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = color
 	m.roughness = roughness
 	m.metallic = metallic
+	m.metallic_specular = 0.42
+	m.cull_mode = BaseMaterial3D.CULL_BACK
 	return m
 
 static func _mesh(parent: Node3D, shape: PrimitiveMesh, at: Vector3, material: Material, size: Vector3 = Vector3.ONE) -> MeshInstance3D:
@@ -26,8 +28,8 @@ static func _sphere(parent: Node3D, radius: float, at: Vector3, material: Materi
 	var shape := SphereMesh.new()
 	shape.radius = radius
 	shape.height = height if height > 0.0 else radius * 2.0
-	shape.radial_segments = 12
-	shape.rings = 8
+	shape.radial_segments = 28
+	shape.rings = 18
 	return _mesh(parent, shape, at, material)
 
 static func _cylinder(parent: Node3D, radius: float, height: float, at: Vector3, material: Material) -> MeshInstance3D:
@@ -35,7 +37,7 @@ static func _cylinder(parent: Node3D, radius: float, height: float, at: Vector3,
 	shape.top_radius = radius * 0.82
 	shape.bottom_radius = radius
 	shape.height = height
-	shape.radial_segments = 10
+	shape.radial_segments = 24
 	return _mesh(parent, shape, at, material)
 
 static func build_survivor() -> Node3D:
