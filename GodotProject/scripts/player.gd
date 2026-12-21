@@ -69,15 +69,14 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.y = 0.0
 	move_and_slide()
+	rotation.y = camera_yaw
 	if direction.length_squared() > 0.02:
-		rotation.y = camera_yaw
 		walk_phase += delta * (11.0 if move_speed > speed else 8.0)
 		visual.rotation.z = sin(walk_phase) * 0.025
 		visual.position.y = -0.02 + absf(sin(walk_phase * 2.0)) * 0.035
 	else:
 		visual.rotation.z = move_toward(visual.rotation.z, 0.0, delta * 0.12)
 		visual.position.y = move_toward(visual.position.y, -0.02, delta * 0.08)
-	camera_pivot.rotation.y = camera_yaw
 	camera_pivot.rotation.x = camera_pitch
 	if Input.is_action_just_pressed("attack"):
 		attack()
