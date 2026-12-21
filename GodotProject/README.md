@@ -88,3 +88,12 @@ El indicador de GPS es independiente del estado de la cámara. Tener coordenadas
 Se añadieron variaciones procedurales de superficie para asfalto y hormigón, oclusión ambiental y mallas de personaje más suaves. Estos cambios mejoran el prototipo móvil, pero **no son todavía modelos fotorealistas**: el superviviente y los infectados siguen siendo modelos procedurales provisionales. Para una calidad realista hacen falta modelos GLB/GLTF riggeados, texturas PBR y animaciones con licencia adecuada.
 
 La compilación automatizada no sustituye una prueba física. La cámara debe validarse en el teléfono con la variante exacta de ARCore, sus servicios actualizados y los registros de estado que ahora muestra la interfaz.
+
+
+## Graphics overhaul: shooter-first milestone
+
+The active gameplay branch is prioritizing the third-person shooter presentation. The unfinished AR entry is hidden from the HUD for this milestone; AR scripts and Android dependencies are retained for a later dedicated pass.
+
+The procedural survivor and infected were rebuilt with smooth anatomical forms, layered clothing, separate limb segments, face details, tactical gear, a visible carbine prop, and three infected appearance variants. The arena now includes abandoned vehicle set pieces, damaged roadside barriers, debris dressing, softened lighting, and a more readable tactical HUD with a health bar and reticle.
+
+These are still procedural meshes, not scanned or photorealistic Call of Duty assets. The next quality milestone is importing properly licensed rigged GLB characters, weapon models, animation clips, and authored PBR texture sets. Rendering is kept on Godot's mobile renderer to target modern Android hardware; actual frame rate and thermal behavior must be measured on the Redmi Note 14 Pro+ 5G before raising shadow, texture, or post-processing budgets.

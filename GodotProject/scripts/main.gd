@@ -92,22 +92,25 @@ func _build_world() -> void:
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.48, 0.48, 0.40)
-	env.ambient_light_energy = 0.62
+	env.ambient_light_energy = 0.82
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.ssao_enabled = true
 	env.ssao_radius = 1.1
 	env.ssao_intensity = 1.15
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.30, 0.28, 0.23)
-	env.fog_density = 0.006
+	env.fog_density = 0.008
 	environment.environment = env
 	add_child(environment)
 
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-42, -28, 0)
-	sun.light_energy = 1.05
+	sun.light_energy = 1.18
+	sun.light_angular_distance = 0.65
+	sun.shadow_bias = 0.045
+	sun.shadow_normal_bias = 1.1
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 42.0
+	sun.directional_shadow_max_distance = 36.0
 	add_child(sun)
 
 	# Main cracked asphalt lot and road markings.
@@ -141,6 +144,9 @@ func _build_world() -> void:
 	_build_lamp(Vector3(7, 0, 14))
 	_build_dead_tree(Vector3(-15, 0, 4))
 	_build_dead_tree(Vector3(15, 0, -4))
+	_build_wrecked_vehicle(Vector3(-10.5, 0, 2.5), -0.42, 0)
+	_build_wrecked_vehicle(Vector3(9.0, 0, -5.5), 2.72, 1)
+	_build_roadside_details()
 
 func _add_box(node_name: String, at: Vector3, dimensions: Vector3, color: Color) -> StaticBody3D:
 	var body := StaticBody3D.new()
@@ -249,3 +255,112 @@ func _build_dead_tree(at: Vector3) -> void:
 	for side in [-1.0, 1.0]:
 		var branch := _add_box("DeadBranch", at + Vector3(side * 0.62, 2.1, 0), Vector3(1.35, 0.13, 0.14), Color(0.17, 0.13, 0.10))
 		branch.rotation.z = side * -0.55
+
+
+func _build_wrecked_vehicle(at: Vector3, yaw: float, variant: int) -> void:
+	var car := Node3D.new()
+	car.name = "WreckedVehicle"
+	car.position = at
+	car.rotation.y = yaw
+	add_child(car)
+	var paint_colors := [Color(0.16, 0.20, 0.19), Color(0.24, 0.12, 0.085)]
+	var paint := StandardMaterial3D.new()
+	paint.albedo_color = paint_colors[variant % 2]
+	paint.metallic = 0.62
+	paint.roughness = 0.48
+	var glass := StandardMaterial3D.new()
+	glass.albedo_color = Color(0.035, 0.065, 0.065, 0.72)
+	glass.metallic = 0.38
+	glass.roughness = 0.18
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var rubber := StandardMaterial3D.new()
+	rubber.albedo_color = Color(0.025, 0.028, 0.026)
+	rubber.roughness = 0.96
+	var rust := StandardMaterial3D.new()
+	rust.albedo_color = Color(0.22, 0.075, 0.035)
+	rust.roughness = 0.92
+	# Main chassis and slumped hood/trunk.
+	_add_car_box(car, Vector3(0, 0.64, 0), Vector3(2.15, 0.66, 4.25), paint, true)
+	_add_car_box(car, Vector3(0, 1.18, 0.25), Vector3(1.72, 0.76, 2.05), paint, false)
+	_add_car_box(car, Vector3(0, 1.15, -1.13), Vector3(1.88, 0.20, 1.0), rust, false)
+	_add_car_box(car, Vector3(0, 1.13, 1.72), Vector3(1.92, 0.18, 0.75), paint, false)
+	# Dark windscreen and side windows.
+	_add_car_box(car, Vector3(0, 1.55, -0.48), Vector3(1.60, 0.58, 0.055), glass, false)
+	_add_car_box(car, Vector3(-0.88, 1.54, 0.23), Vector3(0.045, 0.52, 1.08), glass, false)
+	_add_car_box(car, Vector3(0.88, 1.54, 0.23), Vector3(0.045, 0.52, 1.08), glass, false)
+	_add_car_box(car, Vector3(0, 1.54, 1.12), Vector3(1.58, 0.53, 0.05), glass, false)
+	# Four tires, wheel hubs, damaged bumpers and lights.
+	for side in [-1.0, 1.0]:
+		for z in [-1.35, 1.35]:
+			var wheel := MeshInstance3D.new()
+			var tire := CylinderMesh.new()
+			tire.top_radius = 0.39
+			tire.bottom_radius = 0.39
+			tire.height = 0.22
+			tire.radial_segments = 20
+			wheel.mesh = tire
+			wheel.position = Vector3(side * 1.02, 0.43, z)
+			wheel.rotation.z = PI * 0.5
+			wheel.material_override = rubber
+			car.add_child(wheel)
+			var hub := MeshInstance3D.new()
+			var hub_mesh := CylinderMesh.new()
+			hub_mesh.top_radius = 0.19
+			hub_mesh.bottom_radius = 0.19
+			hub_mesh.height = 0.235
+			hub_mesh.radial_segments = 16
+			hub.mesh = hub_mesh
+			hub.position = wheel.position
+			hub.rotation.z = PI * 0.5
+			hub.material_override = rust
+			car.add_child(hub)
+	_add_car_box(car, Vector3(0, 0.50, -2.13), Vector3(2.22, 0.18, 0.16), rust, false)
+	_add_car_box(car, Vector3(0, 0.55, 2.12), Vector3(2.15, 0.17, 0.16), rust, false)
+	var headlamp := StandardMaterial3D.new()
+	headlamp.albedo_color = Color(0.78, 0.55, 0.25)
+	headlamp.emission_enabled = true
+	headlamp.emission = Color(0.22, 0.09, 0.025)
+	for side in [-1.0, 1.0]:
+		_add_car_box(car, Vector3(side * 0.72, 0.91, -2.15), Vector3(0.32, 0.17, 0.035), headlamp, false)
+	_add_car_box(car, Vector3(0.50, 1.03, -0.95), Vector3(0.08, 0.035, 0.30), rust, false)
+
+func _add_car_box(parent: Node3D, at: Vector3, dimensions: Vector3, material: Material, collision: bool) -> void:
+	if collision:
+		var body := StaticBody3D.new()
+		body.position = at
+		var mesh := MeshInstance3D.new()
+		var shape_mesh := BoxMesh.new()
+		shape_mesh.size = dimensions
+		mesh.mesh = shape_mesh
+		mesh.material_override = material
+		body.add_child(mesh)
+		var collider := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = dimensions
+		collider.shape = shape
+		body.add_child(collider)
+		parent.add_child(body)
+	else:
+		var mesh := MeshInstance3D.new()
+		var shape_mesh := BoxMesh.new()
+		shape_mesh.size = dimensions
+		mesh.mesh = shape_mesh
+		mesh.position = at
+		mesh.material_override = material
+		parent.add_child(mesh)
+
+func _build_roadside_details() -> void:
+	var concrete := StandardMaterial3D.new()
+	concrete.albedo_color = Color(0.25, 0.24, 0.20)
+	concrete.roughness = 0.98
+	var hazard := StandardMaterial3D.new()
+	hazard.albedo_color = Color(0.68, 0.34, 0.08)
+	hazard.roughness = 0.9
+	for i in range(5):
+		var barrier := _add_box("RoadBarrier", Vector3(-13.5 + i * 1.2, 0.32, 10.8), Vector3(1.05, 0.64, 0.34), Color(0.25, 0.24, 0.20))
+		barrier.rotation.y = 0.08
+		var stripe := _add_box("BarrierStripe", Vector3(-13.5 + i * 1.2, 0.43, 10.60), Vector3(0.22, 0.34, 0.025), Color(0.68, 0.34, 0.08))
+		stripe.rotation.y = 0.08
+	for i in range(10):
+		var slab := _add_box("AsphaltDebris", Vector3(randf_range(-16, 16), 0.025, randf_range(-16, 16)), Vector3(randf_range(0.35, 0.85), 0.05, randf_range(0.12, 0.28)), Color(0.16, 0.16, 0.14))
+		slab.rotation.y = randf_range(0.0, TAU)
