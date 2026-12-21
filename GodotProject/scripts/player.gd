@@ -1,5 +1,6 @@
 extends CharacterBody3D
 
+const VisualFactory = preload("res://scripts/visual_factory.gd")
 @export var speed: float = 5.5
 @export var sprint_multiplier: float = 1.45
 @export var gravity: float = 18.0
@@ -12,38 +13,34 @@ var camera_pitch := -0.22
 var look_touch := -1
 var last_look_position := Vector2.ZERO
 var camera_pivot: Node3D
+var visual: Node3D
 var dead := false
+var walk_phase := 0.0
 
 func _ready() -> void:
 	health = max_health
-	var capsule := CapsuleMesh.new()
-	capsule.radius = 0.38
-	capsule.height = 1.7
-	var visual := MeshInstance3D.new()
-	visual.mesh = capsule
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.22, 0.48, 0.28)
-	visual.material_override = mat
-	visual.position.y = 0.85
+	visual = VisualFactory.build_survivor()
+	visual.position.y = -0.02
 	add_child(visual)
 	var collision := CollisionShape3D.new()
 	var shape := CapsuleShape3D.new()
-	shape.radius = 0.38
-	shape.height = 1.7
+	shape.radius = 0.34
+	shape.height = 1.75
 	collision.shape = shape
-	collision.position.y = 0.85
+	collision.position.y = 0.88
 	add_child(collision)
 
 	camera_pivot = Node3D.new()
-	camera_pivot.position.y = 1.45
+	camera_pivot.position.y = 1.48
 	add_child(camera_pivot)
 	var arm := SpringArm3D.new()
-	arm.spring_length = 5.0
+	arm.spring_length = 4.2
 	arm.margin = 0.2
 	camera_pivot.add_child(arm)
 	var camera := Camera3D.new()
 	camera.current = true
 	camera.position = Vector3(0, 0, 0.2)
+	camera.fov = 72.0
 	arm.add_child(camera)
 
 func _physics_process(delta: float) -> void:
@@ -73,6 +70,13 @@ func _physics_process(delta: float) -> void:
 		velocity.y = 0.0
 	move_and_slide()
 	rotation.y = camera_yaw
+	if direction.length_squared() > 0.02:
+		walk_phase += delta * (11.0 if move_speed > speed else 8.0)
+		visual.rotation.z = sin(walk_phase) * 0.025
+		visual.position.y = -0.02 + absf(sin(walk_phase * 2.0)) * 0.035
+	else:
+		visual.rotation.z = move_toward(visual.rotation.z, 0.0, delta * 0.12)
+		visual.position.y = move_toward(visual.position.y, -0.02, delta * 0.08)
 	camera_pivot.rotation.x = camera_pitch
 	if Input.is_action_just_pressed("attack"):
 		attack()

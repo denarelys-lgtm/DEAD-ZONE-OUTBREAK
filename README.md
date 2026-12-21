@@ -1,64 +1,24 @@
-# DEAD ZONE: OUTBREAK — GitHub-first Stage 1
+# DEAD ZONE: OUTBREAK
 
-Unity project starter designed to be generated and built by GitHub Actions without opening Unity on the Android phone.
+**Proyecto Android activo: [GodotProject](GodotProject/README.md) (Godot 4.8).**
 
-## Engine baseline
-- Unity Editor: `6000.0.23f1` (Unity 6)
-- Render pipeline package: URP 17.0.3 included; Stage 1 greybox materials retain a safe fallback for CI rendering
-- Android: ARM64, IL2CPP, landscape
-- Input: legacy Input Manager + custom touch UI (no Input System package required)
-- Build automation: GameCI Unity Builder
+El directorio `Assets/` y la configuración de Unity que permanecen en la raíz son un prototipo legacy; no son el juego que compila el workflow Android actual.
 
-## What this stage creates
-The Editor build method generates two scenes automatically:
-- `MainMenu`: title screen and Play button.
-- `Gameplay`: blockout test arena, capsule survivor, first-person and third-person cameras, touch joystick, look pad and camera toggle.
+## Abrir el proyecto correcto
 
-This is a functional greybox prototype, not the finished art/gameplay. The player is a capsule and the arena uses primitive geometry.
+1. Instala Godot 4.8 estable.
+2. Abre la carpeta `GodotProject/` como proyecto.
+3. La escena principal es `res://scenes/main.tscn`.
+4. Para exportar Android, consulta [GodotProject/README.md](GodotProject/README.md) y ejecuta **Actions → Godot Android APK (AR + GPS)** en GitHub.
 
-## Important
-A successful APK build requires a valid Unity Personal license and the GitHub Actions secrets `UNITY_LICENSE`, `UNITY_EMAIL` and `UNITY_PASSWORD`. This repository does not contain a Unity license or any paid assets. GameCI's documented Personal-license setup requires Unity Hub activation to produce the `.ulf` file; because you only have an Android phone, you will need one-time access to a compatible computer with Unity Hub (or an already generated valid `.ulf`) before the first licensed CI build.
+## Estado actual
 
-## Repository setup from Android
-1. Create a **private** GitHub repository named `DEAD-ZONE-OUTBREAK`.
-2. Upload the contents of this ZIP to the repository root (not the ZIP file itself).
-3. In GitHub, open **Settings → Secrets and variables → Actions → New repository secret**.
-4. Create three secrets: `UNITY_LICENSE` (contents of your `.ulf` license file), `UNITY_EMAIL` (Unity account email) and `UNITY_PASSWORD` (Unity account password). Never put these values in a source file or commit.
-5. Open **Actions → Android Build → Run workflow**.
-6. When it finishes, open the workflow run and download the `DEAD_ZONE_OUTBREAK-Android-APK` artifact.
+El proyecto Godot contiene un prototipo 3D de supervivencia con jugador, oleadas de zombis, controles táctiles y un modo AR separado. La rama de mejora visual incorpora modelos humanoides low-poly procedurales y una arena urbana en ruinas. No debe confundirse con una versión final comercial: todavía requiere pruebas de compilación, rendimiento y cámara ARCore en dispositivos físicos.
 
-GitHub Actions may need several minutes for the first Unity import/build. The generated APK is a development build and is not signed for Google Play release.
+## Modo AR
 
-## Build settings
-The editor build script:
-- Generates scenes before building.
-- Sets package ID to `com.deadzone.outbreak`.
-- Sets landscape orientation.
-- Sets ARM64 and IL2CPP.
-- Sets Android minimum API to 26 (Android 8.0).
-- Enables Vulkan and OpenGLES3 as graphics APIs.
-- Builds `build/Android/DEAD_ZONE_OUTBREAK.apk`.
+La experiencia AR usa PocketAR 0.0.2, ARCore en Android y ARKit en iOS. La concesión del permiso de cámara no garantiza compatibilidad: el dispositivo debe estar certificado/soportado por ARCore. Consulta la sección de requisitos y limitaciones en el README del proyecto Godot.
 
-## Controls
-### Android
-- Left virtual joystick: move.
-- Drag on the right look area: rotate camera/player.
-- Camera button: switch first-person / third-person.
+## Compilación
 
-### Unity Editor
-The generated APK is the primary target. Keyboard/mouse fallback is also included in the player controller for later Editor testing:
-- WASD / arrows: move.
-- Mouse: look.
-- C: change camera.
-
-## Project structure
-- `Assets/Scripts/Runtime`: runtime gameplay code.
-- `Assets/Editor`: scene generator and CI build entry point.
-- `Packages/manifest.json`: URP and UGUI dependencies.
-- `ProjectSettings/ProjectVersion.txt`: pinned Unity editor version.
-- `.github/workflows/android-build.yml`: Android CI pipeline.
-
-## Known stage-1 limitations
-- No zombie AI, weapon system, GPS, ARCore, accounts, online backend, multiplayer or final art yet.
-- GPS/AR are deliberately postponed until the base Android app and touch gameplay are verified.
-- The first scene is a visual greybox for validating installation, input and camera behavior. The final URP renderer asset, lighting profiles and high-quality art direction will be locked in during the visual-production milestone after the first APK is verified.
+El workflow activo es `.github/workflows/godot-android.yml`. El workflow Unity `.github/workflows/android-build.yml` pertenece al prototipo legacy.
