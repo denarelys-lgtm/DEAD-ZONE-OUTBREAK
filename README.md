@@ -1,18 +1,33 @@
 # DEAD ZONE: OUTBREAK
 
-**Proyecto desarrollado exclusivamente en Godot 4.8.** El repositorio ya no mantiene el prototipo legacy de Unity.
+**Proyecto Android activo: Godot 4.8.** El repositorio utiliza Godot como único motor; el prototipo antiguo de Unity fue retirado.
 
-## Proyecto activo
+## Proyecto
+
 Todo el juego está en [GodotProject/](GodotProject/):
-- Arena 3D, jugador, cámara de seguimiento y controles táctiles.
-- Zombis con persecución, ataques, salud, oleadas y puntuación.
-- Modo de realidad aumentada (AR) con PocketAR para Android/iOS compatibles.
-- Puente Android de GPS y brújula.
+- Arena 3D de supervivencia, jugador y cámara de seguimiento.
+- Controles táctiles y joystick virtual.
+- Zombis con persecución y ataque, salud, oleadas y puntuación.
+- Experiencia de realidad aumentada (AR) mediante PocketAR para dispositivos compatibles.
+- Integración Android de GPS y brújula.
 
-Consulta [GodotProject/README.md](GodotProject/README.md) para requisitos, controles, limitaciones conocidas y compilación APK.
+Consulta [GodotProject/README.md](GodotProject/README.md) para instrucciones, controles, requisitos, limitaciones conocidas y exportación.
 
-## Android
-La compilación Android se realiza mediante **GitHub Actions → Godot Android APK (AR + GPS)**. El flujo usa Godot 4.8, Java 17, Android SDK y exporta ARM64.
+## Abrir y ejecutar
 
-## Estado
-La base jugable y la primera integración AR están en desarrollo. La compatibilidad ARCore depende de la certificación del dispositivo y debe verificarse en hardware real. El modo AR actual usa anclajes locales; no ofrece todavía Geospatial API ni anclajes persistentes.
+1. Instala Godot 4.8 estable.
+2. Importa la carpeta `GodotProject/` como proyecto.
+3. Abre la escena principal `res://scenes/main.tscn`.
+4. Ejecuta el proyecto desde el editor.
+
+## Compilar para Android
+
+La compilación se realiza desde **GitHub Actions → Godot Android APK (AR + GPS)**. El workflow configura Godot 4.8, Java 17 y Android SDK, e intenta exportar un APK ARM64. Al terminar correctamente, descarga el artefacto desde la página de la ejecución.
+
+## Realidad aumentada
+
+La app solicita permiso de cámara, pero el permiso por sí solo no garantiza que ARCore pueda iniciar. Se requiere una variante de dispositivo certificada/compatible, Google Play Services for AR actualizado y pruebas físicas. La experiencia actual usa seguimiento y anclajes locales; no debe confundirse con una implementación geoespacial persistente.
+
+## Estado del desarrollo
+
+El proyecto es una base jugable en desarrollo, no una versión comercial terminada. La calidad gráfica, animaciones, armas, audio, rendimiento y compatibilidad AR deben validarse por etapas en hardware real.
