@@ -80,15 +80,7 @@ func _ready() -> void:
 		tick.color = Color(0.88, 0.88, 0.78, 0.72)
 		reticle.add_child(tick)
 
-	var ar_button := Button.new()
-	ar_button.text = "MODO AR"
-	ar_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	ar_button.position = Vector2(-190, 24)
-	ar_button.size = Vector2(160, 64)
-	ar_button.add_theme_font_size_override("font_size", 22)
-	ar_button.pressed.connect(_on_ar_pressed)
-	_style_button(ar_button)
-	root.add_child(ar_button)
+	# AR is intentionally hidden while the core shooter visuals are being developed.
 
 	joystick = Control.new()
 	joystick.set_script(load("res://scripts/virtual_joystick.gd"))
@@ -164,8 +156,6 @@ func _on_attack_pressed() -> void:
 	if is_instance_valid(player) and player.has_method("attack"):
 		player.attack()
 
-func _on_ar_pressed() -> void:
-	get_tree().change_scene_to_file("res://scenes/ar_experience.tscn")
 
 func _on_restart_pressed() -> void:
 	if is_instance_valid(game) and game.has_method("restart_game"):
