@@ -78,8 +78,13 @@ static func _weapon(parent: Node3D, metal: Material, polymer: Material) -> void:
 	_box(gun, Vector3(0, 0.055, 0.25), Vector3(0.13, 0.10, 0.27), polymer)
 
 static func _find_character_asset(keywords: Array[String]) -> String:
+	# Android exports pack game resources inside the APK/PCK. globalize_path()
+	# points at a physical filesystem path which does not exist for packed assets.
+	# Open the res:// directory directly so this works in both editor and Android.
 	var root_path := "res://assets/characters/quaternius"
-	if not DirAccess.dir_exists_absolute(ProjectSettings.globalize_path(root_path)):
+	var root_directory := DirAccess.open(root_path)
+	if root_directory == null:
+		push_warning("Character asset directory is not available in this build: " + root_path)
 		return ""
 	var pending: Array[String] = [root_path]
 	while not pending.is_empty():
