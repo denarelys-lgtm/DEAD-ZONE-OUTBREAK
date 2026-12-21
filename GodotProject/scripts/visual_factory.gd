@@ -144,7 +144,7 @@ static func play_animation(character: Node3D, requested: Array[String]) -> void:
 		player.play(names[0])
 
 static func build_survivor() -> Node3D:
-	var imported := _load_cc0_character(["soldier", "survivor", "player"], 0.92)
+	var imported := _load_cc0_character(["soldier", "survivor", "player", "character", "sam", "matt", "shaun"], 0.92)
 	if imported != null:
 		play_animation(imported, ["idle", "stand"])
 		return imported
