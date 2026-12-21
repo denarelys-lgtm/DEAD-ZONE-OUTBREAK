@@ -22,35 +22,74 @@ jobs:
 
       - name: Download CC0 Zombie Apocalypse character pack
         run: |
-          python3 -m pip install --user gdown
           mkdir -p /tmp/quaternius-pack GodotProject/assets/characters/quaternius
-          python3 -m gdown --folder "https://drive.google.com/drive/folders/1mWP6sCHun7OUMHQeDNZLrXTteXlzWg_t" -O /tmp/quaternius-pack
-          echo "Available character model files:"
-          find /tmp/quaternius-pack -type f \( -iname '*.gltf' -o -iname '*.glb' \) | sort | tee /tmp/quaternius-models.txt
+          # Poly Pizza is the mirror for this pack; unlike the original Drive folder,
+          # it exposes a stable public download button and lists per-model licences.
           python3 - <<'PY'
-          import os, re, shutil
-          src = "/tmp/quaternius-pack"
-          dst = "GodotProject/assets/characters/quaternius"
-          patterns = re.compile(r"(zombie|infected|survivor|soldier|character|enemy)", re.I)
-          selected = []
-          for root, _, files in os.walk(src):
-              for name in files:
-                  if name.lower().endswith((".gltf", ".glb")) and patterns.search(name):
-                      selected.append(os.path.join(root, name))
+          import os, re, requests, zipfile, io, shutil
+          from html.parser import HTMLParser
+
+          page = "https://poly.pizza/bundle/Post-Apocolypse-Pack-jg0We8Clu0"
+          session = requests.Session()
+          session.headers["User-Agent"] = "Mozilla/5.0 (compatible; GodotAssetBuilder/1.0)"
+          response = session.get(page, timeout=45)
+          response.raise_for_status()
+
+          class Links(HTMLParser):
+              def __init__(self):
+                  super().__init__(); self.items=[]; self.text=[]
+              def handle_starttag(self, tag, attrs):
+                  if tag == "a":
+                      self.items.append([dict(attrs).get("href", ""), ""])
+              def handle_data(self, data):
+                  if self.items: self.items[-1][1] += data.strip() + " "
+
+          parser=Links(); parser.feed(response.text)
+          candidates=[]
+          for href,label in parser.items:
+              h=href.strip()
+              if h and ("gltf" in (h+" "+label).lower() or h.lower().endswith((".zip",".glb"))):
+                  if h.startswith("/"): h="https://poly.pizza"+h
+                  if h.startswith("http"): candidates.append((h,label))
+          # Some site builds store the download URL in embedded JSON rather than an anchor.
+          if not candidates:
+              for raw in re.findall(r'["\\']([^"\\']*(?:download|gltf)[^"\\']*)["\\']', response.text, re.I):
+                  if raw.startswith("//"): raw="https:"+raw
+                  elif raw.startswith("/"): raw="https://poly.pizza"+raw
+                  if raw.startswith("http"): candidates.append((raw,"embedded page URL"))
+          print("Discovered GLTF download candidates:", candidates)
+          if not candidates:
+              raise SystemExit("Poly Pizza page did not expose a GLTF download URL; refusing to continue without real assets")
+          last_error=None
+          archive=None
+          for url,label in candidates:
+              try:
+                  r=session.get(url,timeout=120,allow_redirects=True)
+                  r.raise_for_status()
+                  if zipfile.is_zipfile(io.BytesIO(r.content)):
+                      archive=zipfile.ZipFile(io.BytesIO(r.content)); print("Downloaded asset archive:",url); break
+              except Exception as exc:
+                  last_error=exc; print("Candidate failed:",url,repr(exc))
+          if archive is None:
+              raise SystemExit("Could not retrieve a ZIP GLTF pack from Poly Pizza: "+repr(last_error))
+          dest="GodotProject/assets/characters/quaternius"
+          selected=[]
+          for item in archive.infolist():
+              if item.is_dir(): continue
+              name=os.path.basename(item.filename)
+              if not name.lower().endswith((".gltf",".glb",".bin",".png",".jpg",".jpeg",".webp")): continue
+              # Keep character files and every adjacent dependency/texture.
+              if re.search(r"(character|zombie|infected|sam|matt|shaun|lis|\\.bin$|\\.(png|jpe?g|webp)$)",name,re.I):
+                  target=os.path.join(dest,item.filename)
+                  os.makedirs(os.path.dirname(target),exist_ok=True)
+                  with archive.open(item) as src, open(target,"wb") as out: shutil.copyfileobj(src,out)
+                  if name.lower().endswith((".gltf",".glb")): selected.append(target)
           if not selected:
-              raise SystemExit("No matching CC0 character GLTF/GLB files found in Quaternius pack")
-          for model in selected:
-              rel = os.path.relpath(model, src)
-              target = os.path.join(dst, os.path.dirname(rel))
-              os.makedirs(target, exist_ok=True)
-              shutil.copy2(model, os.path.join(target, os.path.basename(model)))
-              for companion in os.listdir(os.path.dirname(model)):
-                  if companion.lower().endswith((".bin", ".png", ".jpg", ".jpeg", ".webp")):
-                      shutil.copy2(os.path.join(os.path.dirname(model), companion), target)
-          print("Imported candidate character assets:")
-          for model in selected:
-              print(" -", os.path.relpath(model, src))
+              raise SystemExit("The GLTF archive downloaded, but contained no character/zombie models")
+          print("Imported character model candidates:")
+          for model in selected: print(" -",model)
           PY
+          test -n "$(find GodotProject/assets/characters/quaternius -type f \\( -iname '*.gltf' -o -iname '*.glb' \\) -print -quit)"
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
