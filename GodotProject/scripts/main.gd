@@ -92,22 +92,25 @@ func _build_world() -> void:
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.48, 0.48, 0.40)
-	env.ambient_light_energy = 0.62
+	env.ambient_light_energy = 0.82
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.ssao_enabled = true
 	env.ssao_radius = 1.1
 	env.ssao_intensity = 1.15
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.30, 0.28, 0.23)
-	env.fog_density = 0.006
+	env.fog_density = 0.008
 	environment.environment = env
 	add_child(environment)
 
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-42, -28, 0)
-	sun.light_energy = 1.05
+	sun.light_energy = 1.18
+	sun.light_angular_distance = 0.65
+	sun.shadow_bias = 0.045
+	sun.shadow_normal_bias = 1.1
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 42.0
+	sun.directional_shadow_max_distance = 36.0
 	add_child(sun)
 
 	# Main cracked asphalt lot and road markings.
