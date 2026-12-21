@@ -8,6 +8,7 @@ var player: Node
 var game: Node
 var message_time := 0.0
 var overlay: ColorRect
+var health_bar: ProgressBar
 
 func _ready() -> void:
 	game = get_tree().current_scene
@@ -16,14 +17,43 @@ func _ready() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_PASS
 	add_child(root)
 
+	var top_panel := ColorRect.new()
+	top_panel.position = Vector2(14, 12)
+	top_panel.size = Vector2(430, 94)
+	top_panel.color = Color(0.015, 0.022, 0.02, 0.72)
+	top_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(top_panel)
+
 	health_label = Label.new()
 	health_label.position = Vector2(28, 20)
 	health_label.add_theme_font_size_override("font_size", 28)
 	health_label.add_theme_color_override("font_color", Color(1.0, 0.82, 0.72))
 	root.add_child(health_label)
 
+	health_bar = ProgressBar.new()
+	health_bar.position = Vector2(28, 55)
+	health_bar.size = Vector2(250, 10)
+	health_bar.min_value = 0
+	health_bar.max_value = 100
+	health_bar.show_percentage = false
+	var health_bg := StyleBoxFlat.new()
+	health_bg.bg_color = Color(0.12, 0.14, 0.13, 0.95)
+	health_bg.corner_radius_top_left = 4
+	health_bg.corner_radius_top_right = 4
+	health_bg.corner_radius_bottom_left = 4
+	health_bg.corner_radius_bottom_right = 4
+	health_bar.add_theme_stylebox_override("background", health_bg)
+	var health_fill := StyleBoxFlat.new()
+	health_fill.bg_color = Color(0.62, 0.12, 0.075)
+	health_fill.corner_radius_top_left = 4
+	health_fill.corner_radius_top_right = 4
+	health_fill.corner_radius_bottom_left = 4
+	health_fill.corner_radius_bottom_right = 4
+	health_bar.add_theme_stylebox_override("fill", health_fill)
+	root.add_child(health_bar)
+
 	stats_label = Label.new()
-	stats_label.position = Vector2(28, 58)
+	stats_label.position = Vector2(28, 73)
 	stats_label.add_theme_font_size_override("font_size", 20)
 	root.add_child(stats_label)
 
@@ -36,6 +66,20 @@ func _ready() -> void:
 	message_label.add_theme_color_override("font_color", Color(1.0, 0.84, 0.45))
 	root.add_child(message_label)
 
+	# Subtle center reticle for the close-range combat prototype.
+	var reticle := Control.new()
+	reticle.set_anchors_preset(Control.PRESET_CENTER)
+	reticle.position = Vector2(-9, -9)
+	reticle.size = Vector2(18, 18)
+	reticle.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(reticle)
+	for point in [Vector2(8, 0), Vector2(8, 14), Vector2(0, 8), Vector2(14, 8)]:
+		var tick := ColorRect.new()
+		tick.position = point
+		tick.size = Vector2(4, 4)
+		tick.color = Color(0.88, 0.88, 0.78, 0.72)
+		reticle.add_child(tick)
+
 	var ar_button := Button.new()
 	ar_button.text = "MODO AR"
 	ar_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
@@ -43,6 +87,7 @@ func _ready() -> void:
 	ar_button.size = Vector2(160, 64)
 	ar_button.add_theme_font_size_override("font_size", 22)
 	ar_button.pressed.connect(_on_ar_pressed)
+	_style_button(ar_button)
 	root.add_child(ar_button)
 
 	joystick = Control.new()
@@ -59,13 +104,17 @@ func _ready() -> void:
 	attack_button.size = Vector2(132, 88)
 	attack_button.add_theme_font_size_override("font_size", 22)
 	attack_button.pressed.connect(_on_attack_pressed)
+	_style_button(attack_button)
 	root.add_child(attack_button)
 
+	# Match combat controls to a restrained military HUD palette.
+	joystick.modulate = Color(0.84, 0.88, 0.82, 0.92)
 	player = get_tree().get_first_node_in_group("player")
 
 func _process(delta: float) -> void:
 	if is_instance_valid(player):
-		health_label.text = "SALUD: %d / %d" % [player.health, player.max_health]
+		health_label.text = "SALUD  %d / %d" % [player.health, player.max_health]
+		health_bar.value = float(player.health) / float(maxi(player.max_health, 1)) * 100.0
 	if is_instance_valid(game):
 		stats_label.text = "OLEADA: %d    PUNTOS: %d    BAJAS: %d" % [game.wave, game.score, game.kills]
 	if message_time > 0.0:
@@ -121,3 +170,24 @@ func _on_ar_pressed() -> void:
 func _on_restart_pressed() -> void:
 	if is_instance_valid(game) and game.has_method("restart_game"):
 		game.restart_game()
+
+func _style_button(button: Button) -> void:
+	button.add_theme_font_size_override("font_size", 19)
+	button.add_theme_color_override("font_color", Color(0.92, 0.93, 0.87))
+	button.add_theme_color_override("font_hover_color", Color.WHITE)
+	button.add_theme_color_override("font_pressed_color", Color(1.0, 0.78, 0.45))
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color(0.025, 0.04, 0.035, 0.82)
+	normal.border_color = Color(0.55, 0.50, 0.35, 0.72)
+	normal.set_border_width_all(1)
+	normal.corner_radius_top_left = 5
+	normal.corner_radius_top_right = 5
+	normal.corner_radius_bottom_left = 5
+	normal.corner_radius_bottom_right = 5
+	button.add_theme_stylebox_override("normal", normal)
+	var hover := normal.duplicate() as StyleBoxFlat
+	hover.bg_color = Color(0.12, 0.15, 0.12, 0.94)
+	button.add_theme_stylebox_override("hover", hover)
+	var pressed := normal.duplicate() as StyleBoxFlat
+	pressed.bg_color = Color(0.24, 0.18, 0.09, 0.96)
+	button.add_theme_stylebox_override("pressed", pressed)
