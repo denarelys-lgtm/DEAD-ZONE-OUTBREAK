@@ -1,15 +1,13 @@
-[Ll]ibrary/
-[Tt]emp/
-[Oo]bj/
-[Bb]uild/
-[Bb]uilds/
-[Ll]ogs/
-[Uu]ser[Ss]ettings/
-[Mm]emoryCaptures/
-[Rr]ecordings/
+# Godot
+.godot/
+.export/
+GodotProject/.godot/
+GodotProject/build/
+GodotProject/android/build/
+*.apk
+*.aab
+
+# IDE / OS
 .vs/
 .idea/
-*.csproj
-*.sln
-*.user
 .DS_Store
