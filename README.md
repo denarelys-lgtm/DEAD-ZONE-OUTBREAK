@@ -1,24 +1,33 @@
 # DEAD ZONE: OUTBREAK
 
-**Proyecto Android activo: [GodotProject](GodotProject/README.md) (Godot 4.8).**
+**Proyecto Android activo: Godot 4.8.** El repositorio utiliza Godot como único motor; el prototipo antiguo de Unity fue retirado.
 
-El directorio `Assets/` y la configuración de Unity que permanecen en la raíz son un prototipo legacy; no son el juego que compila el workflow Android actual.
+## Proyecto
 
-## Abrir el proyecto correcto
+Todo el juego está en [GodotProject/](GodotProject/):
+- Arena 3D de supervivencia, jugador y cámara de seguimiento.
+- Controles táctiles y joystick virtual.
+- Zombis con persecución y ataque, salud, oleadas y puntuación.
+- Experiencia de realidad aumentada (AR) mediante PocketAR para dispositivos compatibles.
+- Integración Android de GPS y brújula.
+
+Consulta [GodotProject/README.md](GodotProject/README.md) para instrucciones, controles, requisitos, limitaciones conocidas y exportación.
+
+## Abrir y ejecutar
 
 1. Instala Godot 4.8 estable.
-2. Abre la carpeta `GodotProject/` como proyecto.
-3. La escena principal es `res://scenes/main.tscn`.
-4. Para exportar Android, consulta [GodotProject/README.md](GodotProject/README.md) y ejecuta **Actions → Godot Android APK (AR + GPS)** en GitHub.
+2. Importa la carpeta `GodotProject/` como proyecto.
+3. Abre la escena principal `res://scenes/main.tscn`.
+4. Ejecuta el proyecto desde el editor.
 
-## Estado actual
+## Compilar para Android
 
-El proyecto Godot contiene un prototipo 3D de supervivencia con jugador, oleadas de zombis, controles táctiles y un modo AR separado. La rama de mejora visual incorpora modelos humanoides low-poly procedurales y una arena urbana en ruinas. No debe confundirse con una versión final comercial: todavía requiere pruebas de compilación, rendimiento y cámara ARCore en dispositivos físicos.
+La compilación se realiza desde **GitHub Actions → Godot Android APK (AR + GPS)**. El workflow configura Godot 4.8, Java 17 y Android SDK, e intenta exportar un APK ARM64. Al terminar correctamente, descarga el artefacto desde la página de la ejecución.
 
-## Modo AR
+## Realidad aumentada
 
-La experiencia AR usa PocketAR 0.0.2, ARCore en Android y ARKit en iOS. La concesión del permiso de cámara no garantiza compatibilidad: el dispositivo debe estar certificado/soportado por ARCore. Consulta la sección de requisitos y limitaciones en el README del proyecto Godot.
+La app solicita permiso de cámara, pero el permiso por sí solo no garantiza que ARCore pueda iniciar. Se requiere una variante de dispositivo certificada/compatible, Google Play Services for AR actualizado y pruebas físicas. La experiencia actual usa seguimiento y anclajes locales; no debe confundirse con una implementación geoespacial persistente.
 
-## Compilación
+## Estado del desarrollo
 
-El workflow activo es `.github/workflows/godot-android.yml`. El workflow Unity `.github/workflows/android-build.yml` pertenece al prototipo legacy.
+El proyecto es una base jugable en desarrollo, no una versión comercial terminada. La calidad gráfica, animaciones, armas, audio, rendimiento y compatibilidad AR deben validarse por etapas en hardware real.
