@@ -26,7 +26,7 @@ jobs:
           mkdir -p /tmp/quaternius-pack GodotProject/assets/characters/quaternius
           python3 -m gdown --folder "https://drive.google.com/drive/folders/1mWP6sCHun7OUMHQeDNZLrXTteXlzWg_t" -O /tmp/quaternius-pack
           echo "Available character model files:"
-          find /tmp/quaternius-pack -type f \\( -iname '*.gltf' -o -iname '*.glb' \\) | sort | tee /tmp/quaternius-models.txt
+          find /tmp/quaternius-pack -type f \( -iname '*.gltf' -o -iname '*.glb' \) | sort | tee /tmp/quaternius-models.txt
           python3 - <<'PY'
           import os, re, shutil
           src = "/tmp/quaternius-pack"
