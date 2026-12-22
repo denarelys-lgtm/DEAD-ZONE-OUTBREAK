@@ -77,46 +77,62 @@ static func _weapon(parent: Node3D, metal: Material, polymer: Material) -> void:
 	_box(gun, Vector3(0, -0.19, -0.02), Vector3(0.11, 0.23, 0.12), polymer)
 	_box(gun, Vector3(0, 0.055, 0.25), Vector3(0.13, 0.10, 0.27), polymer)
 
-static func _find_character_asset(keywords: Array[String]) -> String:
-	var root_path := "res://assets/characters/quaternius"
-	if not DirAccess.dir_exists_absolute(ProjectSettings.globalize_path(root_path)):
-		return ""
-	var pending: Array[String] = [root_path]
-	while not pending.is_empty():
-		var current: String = pending.pop_back()
-		var directory := DirAccess.open(current)
-		if directory == null:
+static func _load_cc0_character(keywords: Array[String], height: float = 1.75) -> Node3D:
+	# En el APK no existe el .glb suelto, solo su versión importada: hay que usar load().
+	var folder := "res://assets/characters/quaternius/"
+	for keyword in keywords:
+		var path := folder + keyword + ".glb"
+		if not ResourceLoader.exists(path):
 			continue
-		directory.list_dir_begin()
-		var entry := directory.get_next()
-		while entry != "":
-			if directory.current_is_dir() and not entry.begins_with("."):
-				pending.append(current.path_join(entry))
-			elif entry.get_extension().to_lower() in ["glb", "gltf"]:
-				var lowered := entry.to_lower()
-				for keyword in keywords:
-					if lowered.contains(keyword):
-						return current.path_join(entry)
-			entry = directory.get_next()
-		directory.list_dir_end()
-	return ""
+		var scene := load(path) as PackedScene
+		if scene == null:
+			continue
+		var model := scene.instantiate() as Node3D
+		var bounds: Array[float] = [INF, -INF]
+		_measure(model, Transform3D.IDENTITY, bounds, true)
+		if bounds[0] >= bounds[1]:
+			bounds = [INF, -INF]
+			_measure(model, Transform3D.IDENTITY, bounds, false)
+		if bounds[1] > bounds[0]:
+			var factor := height / (bounds[1] - bounds[0])
+			model.scale *= factor
+			model.position.y = -bounds[0] * factor
+		model.rotation.y += PI # glTF mira a +Z; el juego avanza hacia -Z
+		_loop_animations(model)
+		var root := Node3D.new()
+		root.name = "CC0_Animated_Character"
+		root.add_child(model)
+		return root
+	push_warning("Sin modelo descargado, usando figura básica: " + str(keywords))
+	return null
 
-static func _load_cc0_character(keywords: Array[String], scale_factor: float = 1.0) -> Node3D:
-	var asset_path := _find_character_asset(keywords)
-	if asset_path.is_empty():
-		return null
-	var document := GLTFDocument.new()
-	var state := GLTFState.new()
-	var error := document.append_from_file(asset_path, state)
-	if error != OK:
-		push_warning("Could not import character asset: " + asset_path)
-		return null
-	var instance := document.generate_scene(state)
-	if instance == null:
-		return null
-	instance.name = "CC0_Animated_Character"
-	instance.scale = Vector3.ONE * scale_factor
-	return instance
+static func _measure(node: Node, parent: Transform3D, bounds: Array[float], bones: bool) -> void:
+	var current := parent
+	if node is Node3D:
+		current = parent * (node as Node3D).transform
+	var points: Array[Vector3] = []
+	if bones and node is Skeleton3D:
+		for i in node.get_bone_count():
+			points.append(node.get_bone_global_rest(i).origin)
+	elif not bones and node is MeshInstance3D and node.mesh != null:
+		for i in 8:
+			points.append(node.get_aabb().get_endpoint(i))
+	for point in points:
+		var y := (current * point).y
+		bounds[0] = minf(bounds[0], y)
+		bounds[1] = maxf(bounds[1], y)
+	for child in node.get_children():
+		_measure(child, current, bounds, bones)
+
+static func _loop_animations(model: Node) -> void:
+	var player := _find_animation_player(model)
+	if player == null:
+		return
+	for animation_name in player.get_animation_list():
+		var lowered := String(animation_name).to_lower()
+		for word in ["idle", "walk", "run"]:
+			if lowered.contains(word):
+				player.get_animation(animation_name).loop_mode = Animation.LOOP_LINEAR
 
 static func _find_animation_player(node: Node) -> AnimationPlayer:
 	if node is AnimationPlayer:
@@ -144,7 +160,7 @@ static func play_animation(character: Node3D, requested: Array[String]) -> void:
 		player.play(names[0])
 
 static func build_survivor() -> Node3D:
-	var imported := _load_cc0_character(["soldier", "survivor", "player", "character", "sam", "matt", "shaun"], 0.92)
+	var imported := _load_cc0_character(["soldier", "survivor", "player", "character", "sam", "matt", "shaun"])
 	if imported != null:
 		play_animation(imported, ["idle", "stand"])
 		return imported
@@ -207,7 +223,7 @@ static func build_survivor() -> Node3D:
 	return root
 
 static func build_zombie(variant: int = 0) -> Node3D:
-	var imported := _load_cc0_character(["zombie", "infected", "enemy"], 1.0)
+	var imported := _load_cc0_character(["zombie", "infected", "enemy"])
 	if imported != null:
 		play_animation(imported, ["idle", "walk"])
 		return imported
