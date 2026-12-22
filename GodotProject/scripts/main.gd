@@ -100,6 +100,18 @@ func _build_world() -> void:
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.30, 0.28, 0.23)
 	env.fog_density = 0.008
+	# Atardecer apocalíptico: sombras frías, sol cálido y brillo.
+	env.ambient_light_color = Color(0.32, 0.40, 0.55)
+	env.ambient_light_energy = 0.75
+	env.tonemap_exposure = 1.1
+	env.glow_enabled = true
+	env.glow_intensity = 0.6
+	env.glow_bloom = 0.08
+	env.adjustment_enabled = true
+	env.adjustment_contrast = 1.12
+	env.adjustment_saturation = 1.15
+	env.fog_light_color = Color(0.38, 0.27, 0.24)
+	env.fog_density = 0.012
 	environment.environment = env
 	add_child(environment)
 
@@ -111,6 +123,13 @@ func _build_world() -> void:
 	sun.shadow_normal_bias = 1.1
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 36.0
+	sun.light_color = Color(1.0, 0.68, 0.42)
+	sun.light_energy = 1.5
+	var rim := DirectionalLight3D.new()
+	rim.rotation_degrees = Vector3(-25, 150, 0)
+	rim.light_color = Color(0.4, 0.55, 1.0)
+	rim.light_energy = 0.6
+	add_child(rim)
 	add_child(sun)
 
 	# Main cracked asphalt lot and road markings.
