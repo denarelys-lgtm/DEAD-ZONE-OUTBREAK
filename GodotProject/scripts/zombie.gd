@@ -23,6 +23,10 @@ func _ready() -> void:
 	collision.shape = shape
 	collision.position.y = 0.88
 	add_child(collision)
+	# Cada zombi se mueve a su propio ritmo.
+	var animator := visual.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if animator:
+		animator.speed_scale = randf_range(0.85, 1.3)
 	player = get_tree().get_first_node_in_group("player")
 
 func _physics_process(delta: float) -> void:
