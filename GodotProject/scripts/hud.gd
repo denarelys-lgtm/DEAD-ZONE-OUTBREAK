@@ -90,18 +90,32 @@ func _ready() -> void:
 	root.add_child(joystick)
 
 	var attack_button := Button.new()
-	attack_button.text = "ATACAR"
+	attack_button.text = "DISPARAR"
 	attack_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	attack_button.position = Vector2(-170, -145)
 	attack_button.size = Vector2(132, 88)
 	attack_button.add_theme_font_size_override("font_size", 22)
-	attack_button.pressed.connect(_on_attack_pressed)
+	fire_button = attack_button
 	_style_button(attack_button)
 	root.add_child(attack_button)
 
 	# Match combat controls to a restrained military HUD palette.
 	joystick.modulate = Color(0.84, 0.88, 0.82, 0.92)
 	player = get_tree().get_first_node_in_group("player")
+
+var fire_button: Button
+var fire_touch := -1
+
+# Táctil real: permite disparar mientras otro dedo mueve el joystick.
+func _input(event: InputEvent) -> void:
+	if not (event is InputEventScreenTouch) or not is_instance_valid(player):
+		return
+	if event.pressed and fire_button.get_global_rect().has_point(event.position):
+		fire_touch = event.index
+		player.firing = true
+	elif not event.pressed and event.index == fire_touch:
+		fire_touch = -1
+		player.firing = false
 
 func _process(delta: float) -> void:
 	if is_instance_valid(player):
