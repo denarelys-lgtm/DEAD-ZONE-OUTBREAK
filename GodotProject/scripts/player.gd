@@ -16,12 +16,34 @@ var camera_pivot: Node3D
 var visual: Node3D
 var dead := false
 var walk_phase := 0.0
+var firing := false
+var shoot_time := 0.0
+var body: Node3D
+var muzzle: Node3D
+var flash: OmniLight3D
+var flash_ball: MeshInstance3D
 
 func _ready() -> void:
 	health = max_health
 	visual = VisualFactory.build_survivor()
 	visual.position.y = -0.02
-	add_child(visual)
+	body = Node3D.new()
+	add_child(body)
+	body.add_child(visual)
+	if visual.name == "CC0_Animated_Character":
+		VisualFactory._weapon(body, VisualFactory._mat(Color(0.25, 0.27, 0.3), 0.35, 0.8), VisualFactory._mat(Color(0.07, 0.07, 0.07)))
+	muzzle = Node3D.new()
+	muzzle.position = Vector3(0.22, 1.26, -1.15)
+	body.add_child(muzzle)
+	flash = OmniLight3D.new()
+	flash.light_color = Color(1.0, 0.65, 0.2)
+	flash.light_energy = 4.0
+	flash.omni_range = 6.0
+	flash.visible = false
+	muzzle.add_child(flash)
+	flash_ball = _glow_mesh(Vector3(0.16, 0.16, 0.34))
+	flash_ball.visible = false
+	muzzle.add_child(flash_ball)
 	var collision := CollisionShape3D.new()
 	var shape := CapsuleShape3D.new()
 	shape.radius = 0.34
@@ -58,30 +80,43 @@ func _physics_process(delta: float) -> void:
 		if touch_value.length() > 0.1:
 			input_dir = touch_value
 	input_dir = input_dir.limit_length(1.0)
-	var direction := Vector3(input_dir.x, 0, input_dir.y).rotated(Vector3.UP, camera_yaw).normalized()
-	var move_speed := speed
-	if Input.is_key_pressed(KEY_SHIFT):
-		move_speed *= sprint_multiplier
-	velocity.x = direction.x * move_speed
-	velocity.z = direction.z * move_speed
-	if not is_on_floor():
-		velocity.y -= gravity * delta
-	else:
-		velocity.y = 0.0
+	var direction := Vector3(input_dir.x, 0, input_dir.y).rotated(Vector3.UP, camera_yaw)
+	var strength := direction.length()
+	var sprinting := Input.is_key_pressed(KEY_SHIFT) or strength > 0.92
+	var move_speed := speed * (sprint_multiplier if sprinting else 1.0)
+	# Aceleración y frenado suaves.
+	velocity.x = move_toward(velocity.x, direction.x * move_speed, 32.0 * delta)
+	velocity.z = move_toward(velocity.z, direction.z * move_speed, 32.0 * delta)
+	velocity.y = velocity.y - gravity * delta if not is_on_floor() else 0.0
 	move_and_slide()
 	rotation.y = camera_yaw
-	if direction.length_squared() > 0.02:
-		VisualFactory.play_animation(visual, ["run", "sprint", "walk"] if move_speed > speed else ["walk", "run"])
-		walk_phase += delta * (11.0 if move_speed > speed else 8.0)
-		visual.rotation.z = sin(walk_phase) * 0.025
-		visual.position.y = -0.02 + absf(sin(walk_phase * 2.0)) * 0.035
-	else:
-		VisualFactory.play_animation(visual, ["idle", "stand"])
-		visual.rotation.z = move_toward(visual.rotation.z, 0.0, delta * 0.12)
-		visual.position.y = move_toward(visual.position.y, -0.02, delta * 0.08)
-	camera_pivot.rotation.x = camera_pitch
-	if Input.is_action_just_pressed("attack"):
+	if firing or Input.is_action_pressed("attack"):
 		attack()
+	shoot_time = maxf(0.0, shoot_time - delta)
+	flash.visible = shoot_time > 0.2
+	flash_ball.visible = flash.visible
+	# El cuerpo gira hacia donde corre; al disparar mira al frente.
+	var target_angle := body.rotation.y
+	if shoot_time > 0.0:
+		target_angle = 0.0
+	elif strength > 0.1:
+		target_angle = atan2(-direction.x, -direction.z) - camera_yaw
+	var turn := angle_difference(body.rotation.y, target_angle)
+	body.rotation.y += turn * minf(1.0, 14.0 * delta)
+	body.rotation.z = lerpf(body.rotation.z, clampf(turn * 0.12, -0.15, 0.15), 8.0 * delta)
+	body.rotation.x = lerpf(body.rotation.x, -0.12 if sprinting and strength > 0.1 else 0.0, 8.0 * delta)
+	body.position.z = lerpf(body.position.z, 0.0, 18.0 * delta)
+	if strength > 0.1:
+		VisualFactory.play_animation(visual, ["run_shoot", "run_gun", "run"] if shoot_time > 0.0 else ["run", "walk"])
+		walk_phase += delta * (13.0 if sprinting else 10.0)
+		visual.rotation.z = sin(walk_phase) * 0.04
+		visual.position.y = -0.02 + absf(sin(walk_phase)) * 0.06
+	else:
+		VisualFactory.play_animation(visual, ["idle_shoot", "idle_gun", "idle"] if shoot_time > 0.0 else ["idle", "stand"])
+		walk_phase += delta * 2.0
+		visual.rotation.z = lerpf(visual.rotation.z, 0.0, 8.0 * delta)
+		visual.position.y = -0.02 + sin(walk_phase) * 0.012
+	camera_pivot.rotation.x = camera_pitch
 
 func _unhandled_input(event: InputEvent) -> void:
 	if dead:
@@ -104,16 +139,46 @@ func _unhandled_input(event: InputEvent) -> void:
 func attack() -> void:
 	if dead or attack_cooldown > 0.0:
 		return
-	attack_cooldown = 0.55
-	var hit_count := 0
+	attack_cooldown = 0.22
+	shoot_time = 0.28
+	body.rotation.y = 0.0
+	body.position.z = 0.09 # retroceso
+	# Apunta solo al zombi más cercano que tengas delante.
+	var forward := -global_transform.basis.z
+	var target: Node3D = null
+	var best := 22.0
 	for zombie in get_tree().get_nodes_in_group("zombies"):
-		if is_instance_valid(zombie) and global_position.distance_to(zombie.global_position) <= 2.4:
-			zombie.take_damage(1)
-			hit_count += 1
-	if hit_count > 0:
-		var game := get_tree().current_scene
-		if game.has_node("HUD"):
-			game.get_node("HUD").show_message("IMPACTO x%d" % hit_count, 0.6)
+		var offset: Vector3 = zombie.global_position - global_position
+		var distance := offset.length()
+		if distance < best and (distance < 2.4 or forward.angle_to(offset) < 0.6):
+			best = distance
+			target = zombie
+	var start := muzzle.global_position
+	var end := start + forward * 22.0
+	if target:
+		end = target.global_position + Vector3.UP * 1.1
+		target.take_damage(1)
+	_tracer(start, end)
+
+func _glow_mesh(size: Vector3) -> MeshInstance3D:
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.albedo_color = Color(1.0, 0.8, 0.3)
+	material.emission_enabled = true
+	material.emission = Color(1.0, 0.6, 0.15)
+	material.emission_energy_multiplier = 4.0
+	var item := MeshInstance3D.new()
+	item.mesh = mesh
+	item.material_override = material
+	return item
+
+func _tracer(start: Vector3, end: Vector3) -> void:
+	var line := _glow_mesh(Vector3(0.035, 0.035, start.distance_to(end)))
+	get_tree().current_scene.add_child(line)
+	line.look_at_from_position((start + end) * 0.5, end, Vector3.UP)
+	get_tree().create_timer(0.06).timeout.connect(line.queue_free)
 
 func receive_damage(amount: int) -> void:
 	if dead or damage_cooldown > 0.0:
